@@ -85,8 +85,8 @@ export const AboutModal: React.FC<{
         Born out of Jakarta’s underground garment ateliers, <strong>PlugFit</strong>{' '}
         bridges raw studio craft with industrial precision. Archive 01 rejects
         disposable seasonal drops in favor of seven hyper-curated silhouettes:
-        300 GSM open-end jersey knits, stone-washed Japanese denim, 680 GSM
-        Melton wool outerwear, and hand-distressed shirting.
+        300 GSM compact combed cotton knits, stone-washed Japanese denim,
+        full-grain leather & brushed suede outerwear, and unbranded poplin shirting.
       </p>
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#0F0F0F]/15 text-center">
@@ -565,7 +565,7 @@ export const NewArrivalsSearchModal: React.FC<{
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pieces by name or category (e.g. Varsity, Tee, Denim)..."
+            placeholder="Search pieces by name or category (e.g. Suede, Leather, Denim, Tee)..."
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#0F0F0F]/20 text-xs focus:outline-none focus:border-[#0F0F0F]"
           />
         </div>

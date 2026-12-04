@@ -38,7 +38,7 @@ const ORDERS_STORAGE_KEY = 'plugfit_archive01_orders';
 
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('landing');
-  // Start centered on Archive 01 Varsity Jacket (index 3)
+  // Start centered on Brushed Suede Bomber (index 3)
   const [activeProductIndex, setActiveProductIndex] = useState<number>(3);
   const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [colorwayIndex, setColorwayIndex] = useState<number>(0);

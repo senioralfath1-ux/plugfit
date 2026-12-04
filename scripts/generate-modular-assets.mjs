@@ -286,40 +286,85 @@ async function extractModularSources() {
     return [val * 0.98, val * 0.98, val * 0.96];
   };
 
-  return { tankData, shirtData, cottonGrain, patchSize, plaidPatch, pw, ph, plaidSrc, sampleWovenPlaid };
+  const teeGeom = JSON.parse(await fs.readFile(path.join(RAW_DIR, 'core-tee-geometry.json'), 'utf8'));
+
+  // Extract real photographed sleeve drape luminance maps from ls-shirt-white-front.png
+  const buildArmLumMap = async (cropBox, outW = 140, outH = 480) => {
+    const { data, info } = await sharp(path.join(GARMENTS_DIR, 'ls-shirt-white-front.png'))
+      .extract(cropBox)
+      .removeAlpha()
+      .toColourspace('b-w')
+      .blur(1.2)
+      .resize(outW, outH, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+      .toColourspace('b-w')
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const ch = info.channels;
+    let sum = 0;
+    for (let i = 0; i < outW * outH; i++) sum += data[i * ch];
+    const mean = Math.max(1, sum / (outW * outH));
+    const map = new Float32Array(outW * outH);
+    for (let i = 0; i < outW * outH; i++) {
+      map[i] = Math.max(0.76, Math.min(1.20, data[i * ch] / mean));
+    }
+    return { map, outW, outH };
+  };
+  const leftArmLum = await buildArmLumMap({ left: 88, top: 530, width: 112, height: 470 });
+  const rightArmLum = await buildArmLumMap({ left: 700, top: 530, width: 112, height: 470 });
+
+  return {
+    tankData,
+    shirtData,
+    cottonGrain,
+    patchSize,
+    plaidPatch,
+    pw,
+    ph,
+    plaidSrc,
+    sampleWovenPlaid,
+    teeGeom,
+    leftArmLum,
+    rightArmLum,
+  };
 }
 
 /**
- * 2. Generate High-Quality Detachable Sleeves (pixel-aligned underneath Base Tee cuffs!)
- *    Base Tee cuffs: Left (88,504)-(198,566), Right (812,504)-(702,566), torso edge x=204..696
+ * 2. Generate High-Quality Detachable Sleeves (pixel-aligned underneath REAL DSLR Core Tee cuffs!)
  */
 async function generateModularSleeves(src) {
-  const { cottonGrain, patchSize, sampleWovenPlaid } = src;
+  const { cottonGrain, patchSize, sampleWovenPlaid, teeGeom, leftArmLum, rightArmLum } = src;
+  const lOutX = teeGeom.leftCuffOuter.x;
+  const lOutY = teeGeom.leftCuffOuter.y;
+  const lInX = teeGeom.leftCuffInner.x;
+  const lInY = teeGeom.leftCuffInner.y;
+  const rOutX = teeGeom.rightCuffOuter.x;
+  const rOutY = teeGeom.rightCuffOuter.y;
+  const rInX = teeGeom.rightCuffInner.x;
+  const rInY = teeGeom.rightCuffInner.y;
 
   const maskSvg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-    <!-- Left long sleeve tucked cleanly behind short sleeve cuff down to wrist -->
-    <path d="M 94 492 L 200 546 L 160 905 L 54 888 Z" fill="rgb(255,0,0)" />
+    <!-- Left long sleeve tucked well inside left short-sleeve slope down to wrist -->
+    <path d="M ${lOutX + 18} ${lOutY - 22} L ${lInX - 4} ${lInY - 34} L 172 912 L 82 894 Z" fill="rgb(255,0,0)" />
     <!-- Left ribbed knit cuff (G=255) -->
-    <path d="M 54 884 L 160 902 L 154 950 L 58 934 Z" fill="rgb(180,255,0)" />
-    <!-- Right long sleeve tucked cleanly behind short sleeve cuff -->
-    <path d="M 806 492 L 700 546 L 740 905 L 846 888 Z" fill="rgb(255,0,0)" />
+    <path d="M 82 890 L 172 908 L 166 956 L 86 940 Z" fill="rgb(180,255,0)" />
+    <!-- Right long sleeve tucked well inside right short-sleeve slope down to wrist -->
+    <path d="M ${rOutX - 18} ${rOutY - 22} L ${rInX + 4} ${rInY - 32} L 728 890 L 818 872 Z" fill="rgb(255,0,0)" />
     <!-- Right ribbed knit cuff (G=255) -->
-    <path d="M 846 884 L 740 902 L 746 950 L 842 934 Z" fill="rgb(180,255,0)" />
+    <path d="M 818 868 L 728 886 L 734 934 L 814 918 Z" fill="rgb(180,255,0)" />
   </svg>`;
   const maskRgba = await svgToRGBA(maskSvg, W, H);
 
   const solidVariants = [
-    { file: 'sleeve-black.png', rgb: [24, 24, 27], spec: 0.05 },
-    { file: 'sleeve-white.png', rgb: [232, 231, 226], spec: 0.05 },
-    { file: 'sleeve-cream.png', rgb: [228, 214, 184], spec: 0.06 },
+    { file: 'sleeve-black.png', rgb: [26, 26, 29], spec: 0.05 },
+    { file: 'sleeve-white.png', rgb: [230, 229, 224], spec: 0.05 },
+    { file: 'sleeve-cream.png', rgb: [226, 212, 182], spec: 0.06 },
     { file: 'sleeve-plaid.png', rgb: null, spec: 0.05 },
   ];
 
-  // Also precompute centered catalog-card versions where left & right sleeves sit slightly closer together
   const buildSleeveBuffer = (variant) => {
     const out = new Uint8ClampedArray(W * H * 4);
-    for (let y = 485; y < 960; y++) {
-      for (let x = 40; x < 860; x++) {
+    for (let y = 460; y < 968; y++) {
+      for (let x = 60; x < 840; x++) {
         const idx = y * W + x;
         const p = idx * 4;
         const a = maskRgba[p + 3] / 255;
@@ -327,33 +372,33 @@ async function generateModularSleeves(src) {
 
         const isLeft = x < 450;
         const isCuff = maskRgba[p + 1] > 128;
-        const t = Math.max(0, Math.min(1, (y - 510) / 400));
+        const topYRef = isLeft ? lOutY - 30 : rOutY - 30;
+        const botYRef = isLeft ? 950 : 928;
+        const t = Math.max(0, Math.min(1, (y - topYRef) / (botYRef - topYRef)));
 
-        const armCx = isLeft ? mix(145, 106, t) : mix(755, 794, t);
-        const ax = (x - armCx) / 56;
-        const cyl = Math.sqrt(Math.max(0.08, 1 - ax * ax * 0.72));
+        const armCx = isLeft ? mix((lOutX + lInX) * 0.5, 127, t) : mix((rOutX + rInX) * 0.5, 773, t);
+        const ax = (x - armCx) / 48;
+        const cyl = Math.sqrt(Math.max(0.12, 1 - ax * ax * 0.65));
 
-        // Gentle natural forearm/elbow drape folds (subtle, never striped!)
-        const foldWave =
-          Math.sin(t * 14 + (isLeft ? 0.4 : -0.5) + (x - armCx) * 0.03) *
-            0.028 *
-            smoothstep(0.32, 0.95, t) +
-          Math.sin((x - armCx) * 0.08 + y * 0.008) * 0.025;
+        // Sample photographed sleeve fold luminance from ls-shirt-white-front
+        const armLum = isLeft ? leftArmLum : rightArmLum;
+        const lx = clamp(Math.round(((ax + 1) * 0.5) * (armLum.outW - 1)), 0, armLum.outW - 1);
+        const ly = clamp(Math.round(t * (armLum.outH - 1)), 0, armLum.outH - 1);
+        const photoFold = Math.pow(armLum.map[ly * armLum.outW + lx], 0.72);
 
-        // Ambient occlusion directly beneath Base Tee short-sleeve edge
+        // Ambient occlusion directly beneath real DSLR Core Tee short-sleeve edge
         const cuffSlopeY = isLeft
-          ? mix(500, 562, Math.max(0, Math.min(1, (x - 88) / 110)))
-          : mix(500, 562, Math.max(0, Math.min(1, (812 - x) / 110)));
+          ? mix(lOutY - 4, lInY - 26, Math.max(0, Math.min(1, (x - lOutX) / Math.max(1, lInX - lOutX))))
+          : mix(rOutY - 4, rInY - 26, Math.max(0, Math.min(1, (rOutX - x) / Math.max(1, rOutX - rInX))));
         const distFromEdge = y - cuffSlopeY;
-        const topAO = distFromEdge < 0 ? 0.56 : 0.64 + 0.36 * smoothstep(0, 34, distFromEdge);
+        const topAO = distFromEdge < 0 ? 0.52 : 0.60 + 0.40 * smoothstep(0, 32, distFromEdge);
 
-        const light = Math.max(0.50, Math.min(1.04, (0.64 + 0.38 * cyl + foldWave) * topAO));
+        const light = Math.max(0.46, Math.min(1.06, (0.68 + 0.32 * cyl) * photoFold * topAO));
         const ribShift = isCuff ? Math.sin(x * 1.4) * 3.5 - 6 : 0;
 
         let baseR, baseG, baseB;
         if (variant.rgb === null) {
-          // Sample seamless woven yarn-dyed plaid aligned gently along arm angle
-          const angle = isLeft ? 0.09 : -0.09;
+          const angle = isLeft ? 0.08 : -0.08;
           const u = (x - armCx) * Math.cos(angle) - (y - 520) * Math.sin(angle);
           const v = (x - armCx) * Math.sin(angle) + (y - 520) * Math.cos(angle);
           const [pr, pg, pb] = sampleWovenPlaid(u + 32, v);
@@ -361,7 +406,7 @@ async function generateModularSleeves(src) {
           baseG = pg;
           baseB = pb;
         } else {
-          const grain = sampleMirroredPatch(cottonGrain, patchSize, x, y) * 26;
+          const grain = sampleMirroredPatch(cottonGrain, patchSize, x, y) * 22;
           baseR = variant.rgb[0] + grain + ribShift;
           baseG = variant.rgb[1] + grain + ribShift;
           baseB = variant.rgb[2] + grain + ribShift;
@@ -382,12 +427,11 @@ async function generateModularSleeves(src) {
       .png({ compressionLevel: 9 })
       .toFile(path.join(MOD_DIR, v.file));
 
-    // Also render crisp closer-centered card image for Lini Produk grid
     const cardFile = v.file.replace('.png', '-card.png');
     await buildCenteredSleeveCard(buf, cardFile);
   }
 
-  // Generate sleeve-dragon.png from REAL photographed dragon sleeves (media_1796376684745_3872b54f.jpg)
+  // Generate sleeve-dragon.png aligned directly below real Core Tee cuffs
   {
     const dragonRaw = await sharp(path.join(UPLOAD_DIR, 'media_1796376684745_3872b54f.jpg'))
       .ensureAlpha()
@@ -401,63 +445,68 @@ async function generateModularSleeves(src) {
     );
     keyWhiteBackground(dRgba, dragonRaw.info.width, dragonRaw.info.height, 28);
 
-    // Left forearm embroidered sleeve in 736x736 lies around x: 76..226, y: 360..682
-    // Right forearm embroidered sleeve lies around x: 510..660, y: 360..682
     const extractAndFitArm = async (cropBox, rotateDeg) => {
       return sharp(Buffer.from(dRgba), {
         raw: { width: dragonRaw.info.width, height: dragonRaw.info.height, channels: 4 },
       })
         .extract(cropBox)
         .rotate(rotateDeg, { background: { r: 0, g: 0, b: 0, alpha: 0 } })
-        .resize(216, 505, { fit: 'fill' })
+        .resize(168, 475, { fit: 'fill' })
         .png()
         .toBuffer();
     };
 
-    const leftArm = await extractAndFitArm({ left: 74, top: 368, width: 152, height: 316 }, -3);
-    const rightArm = await extractAndFitArm({ left: 510, top: 368, width: 152, height: 316 }, 3);
+    const leftArm = await extractAndFitArm({ left: 74, top: 368, width: 152, height: 316 }, -2);
+    const rightArm = await extractAndFitArm({ left: 510, top: 368, width: 152, height: 316 }, 2);
 
     const dragonComposited = await sharp({
       create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
     })
       .composite([
-        { input: leftArm, left: 42, top: 472 },
-        { input: rightArm, left: 642, top: 472 },
+        { input: leftArm, left: 72, top: lOutY - 26 },
+        { input: rightArm, left: 660, top: rOutY - 26 },
       ])
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
 
-    // Cleanly trim inner edge where sleeve crosses tee torso & constrain top above cuff slope
     const dOut = new Uint8ClampedArray(
       dragonComposited.data.buffer,
       dragonComposited.data.byteOffset,
       dragonComposited.data.byteLength
     );
-    for (let y = 470; y < 985; y++) {
-      for (let x = 35; x < 865; x++) {
+    for (let y = 455; y < 975; y++) {
+      for (let x = 55; x < 845; x++) {
         const i = (y * W + x) * 4;
         if (dOut[i + 3] === 0) continue;
         const isLeft = x < 450;
-        const torsoEdge = isLeft ? 202 - (y - 540) * 0.04 : 698 + (y - 540) * 0.04;
-        if (y > 542 && ((isLeft && x > torsoEdge) || (!isLeft && x < torsoEdge))) {
+        const torsoEdge = isLeft ? lInX - 3 - (y - 540) * 0.04 : rInX + 3 + (y - 540) * 0.04;
+        if ((isLeft && x > torsoEdge) || (!isLeft && x < torsoEdge)) {
           dOut[i + 3] = 0;
           continue;
         }
-        // Clip cleanly at the outer tee sleeve cap so dragon fabric doesn't poke above short-sleeve shoulder
-        if ((isLeft && x > 198 && y < 560) || (!isLeft && x < 702 && y < 560)) {
+        // Taper top outer shoulder entry well inside short-sleeve cap so dragon arm never pokes out sideways
+        if (isLeft && y < lOutY + 12) {
+          const outerBound = mix(lOutX + 20, lOutX - 6, smoothstep(lOutY - 24, lOutY + 12, y));
+          if (x < outerBound) { dOut[i + 3] = 0; continue; }
+        }
+        if (!isLeft && y < rOutY + 12) {
+          const outerBound = mix(rOutX - 20, rOutX + 6, smoothstep(rOutY - 24, rOutY + 12, y));
+          if (x > outerBound) { dOut[i + 3] = 0; continue; }
+        }
+        if ((isLeft && x > lInX - 4 && y < lInY) || (!isLeft && x < rInX + 4 && y < rInY)) {
           dOut[i + 3] = 0;
           continue;
         }
         const cuffSlopeY = isLeft
-          ? mix(500, 562, Math.max(0, Math.min(1, (x - 88) / 110)))
-          : mix(500, 562, Math.max(0, Math.min(1, (812 - x) / 110)));
-        if (y < cuffSlopeY - 12) {
+          ? mix(lOutY - 4, lInY - 26, Math.max(0, Math.min(1, (x - lOutX) / Math.max(1, lInX - lOutX))))
+          : mix(rOutY - 4, rInY - 26, Math.max(0, Math.min(1, (rOutX - x) / Math.max(1, rOutX - rInX))));
+        if (y < cuffSlopeY - 20) {
           dOut[i + 3] = 0;
           continue;
         }
         const distFromEdge = y - cuffSlopeY;
-        const topAO = distFromEdge < 0 ? 0.55 : 0.65 + 0.35 * smoothstep(0, 36, distFromEdge);
+        const topAO = distFromEdge < 0 ? 0.52 : 0.62 + 0.38 * smoothstep(0, 34, distFromEdge);
         dOut[i] = clamp(dOut[i] * topAO);
         dOut[i + 1] = clamp(dOut[i + 1] * topAO);
         dOut[i + 2] = clamp(dOut[i + 2] * topAO);
@@ -475,16 +524,15 @@ async function generateModularSleeves(src) {
 }
 
 async function buildCenteredSleeveCard(sleeveBuf, outName) {
-  // Crop left sleeve (x:35..215, y:475..965) & right sleeve (x:685..865, y:475..965), scale 1.55x and pair cleanly centered!
   const leftCrop = await sharp(Buffer.from(sleeveBuf), { raw: { width: W, height: H, channels: 4 } })
-    .extract({ left: 35, top: 475, width: 180, height: 490 })
-    .resize(268, 730)
+    .extract({ left: 45, top: 455, width: 175, height: 520 })
+    .resize(264, 780)
     .png()
     .toBuffer();
 
   const rightCrop = await sharp(Buffer.from(sleeveBuf), { raw: { width: W, height: H, channels: 4 } })
-    .extract({ left: 685, top: 475, width: 180, height: 490 })
-    .resize(268, 730)
+    .extract({ left: 680, top: 455, width: 175, height: 520 })
+    .resize(264, 780)
     .png()
     .toBuffer();
 
@@ -492,8 +540,8 @@ async function buildCenteredSleeveCard(sleeveBuf, outName) {
     create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   })
     .composite([
-      { input: leftCrop, left: 165, top: 235 },
-      { input: rightCrop, left: 467, top: 235 },
+      { input: leftCrop, left: 168, top: 210 },
+      { input: rightCrop, left: 468, top: 210 },
     ])
     .png({ compressionLevel: 9 })
     .toFile(path.join(MOD_DIR, outName));
@@ -551,17 +599,17 @@ async function generateModularHoods(src) {
           <feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.32" />
         </filter>
       </defs>
-      <!-- Crossed hood front cowl collar overlapping Base Tee neck -->
-      <path d="M 334 198 C 362 256, 422 280, 450 280 C 478 280, 538 256, 566 198 L 548 242 C 516 286, 480 296, 450 296 C 420 296, 384 286, 352 242 Z" fill="rgb(${bodyRgb.join(',')})" filter="url(#ds)" />
+      <!-- Crossed hood front cowl collar overlapping Core Tee crewneck seamlessly -->
+      <path d="M 338 184 C 362 248, 418 280, 450 280 C 482 280, 538 248, 562 184 L 544 236 C 514 286, 480 298, 450 298 C 420 298, 386 286, 356 236 Z" fill="rgb(${bodyRgb.join(',')})" filter="url(#ds)" />
       <!-- Metal grommet eyelets -->
-      <circle cx="418" cy="264" r="7" fill="${metalHex}" stroke="#1F1F1F" stroke-width="2" />
-      <circle cx="418" cy="264" r="3.2" fill="#0E0E0E" />
-      <circle cx="482" cy="264" r="7" fill="${metalHex}" stroke="#1F1F1F" stroke-width="2" />
-      <circle cx="482" cy="264" r="3.2" fill="#0E0E0E" />
+      <circle cx="418" cy="266" r="7" fill="${metalHex}" stroke="#1F1F1F" stroke-width="2" />
+      <circle cx="418" cy="266" r="3.2" fill="#0E0E0E" />
+      <circle cx="482" cy="266" r="7" fill="${metalHex}" stroke="#1F1F1F" stroke-width="2" />
+      <circle cx="482" cy="266" r="3.2" fill="#0E0E0E" />
       <!-- Natural curved braided cotton drawstrings -->
       <g filter="url(#ds)">
-        <path d="M 418 266 C 414 322, 405 375, 402 428" stroke="${stringHex}" stroke-width="7.5" stroke-linecap="round" fill="none" />
-        <path d="M 482 266 C 487 325, 493 382, 497 444" stroke="${stringHex}" stroke-width="7.5" stroke-linecap="round" fill="none" />
+        <path d="M 418 268 C 414 324, 405 376, 402 428" stroke="${stringHex}" stroke-width="7.5" stroke-linecap="round" fill="none" />
+        <path d="M 482 268 C 487 327, 493 383, 497 444" stroke="${stringHex}" stroke-width="7.5" stroke-linecap="round" fill="none" />
         <!-- Metal aglet tips -->
         <rect x="398" y="423" width="8" height="22" rx="3" fill="${metalHex}" />
         <rect x="493" y="439" width="8" height="22" rx="3" fill="${metalHex}" />
@@ -576,7 +624,7 @@ async function generateModularHoods(src) {
       raw: { width: sw, height: sh, channels: 4 },
     })
       .extract(cropBox)
-      .resize(344, 224, { fit: 'fill' })
+      .resize(352, 224, { fit: 'fill' })
       .ensureAlpha()
       .raw()
       .toBuffer();
@@ -584,18 +632,18 @@ async function generateModularHoods(src) {
     const full = await sharp({
       create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
     })
-      .composite([{ input: cropped, raw: { width: 344, height: 224, channels: 4 }, left: 278, top: 64 }])
+      .composite([{ input: cropped, raw: { width: 352, height: 224, channels: 4 }, left: 274, top: 76 }])
       .ensureAlpha()
       .raw()
       .toBuffer();
 
     const out = new Uint8ClampedArray(full.buffer, full.byteOffset, full.byteLength);
-    // Cleanly trim outer shoulders below y=268 outside collar neck so it hides cleanly behind Base Tee!
-    for (let y = 55; y < 305; y++) {
-      for (let x = 260; x < 640; x++) {
+    // Cleanly trim outer shoulders below y=220 outside collar neck so it hides cleanly behind Core Tee!
+    for (let y = 70; y < 312; y++) {
+      for (let x = 258; x < 642; x++) {
         const i = (y * W + x) * 4;
-        if (y > 268 && (x < 332 || x > 568)) out[i + 3] = 0;
-        if (y > 286) out[i + 3] = 0;
+        if (y > 224 && (x < 336 || x > 564)) out[i + 3] = 0;
+        if (y > 292) out[i + 3] = 0;
         if (tintMask && out[i + 3] > 20) {
           out[i] = clamp(out[i] * tintMask);
           out[i + 1] = clamp(out[i + 1] * tintMask);
@@ -648,10 +696,10 @@ async function generateModularHoods(src) {
   );
   // Crisp woven plaid band on front neck lip
   const hoodPlaidFront = await buildFrontMaskAndDrawstrings([48, 50, 54], '#18181A', '#A8ADB6');
-  for (let y = 190; y < 300; y++) {
+  for (let y = 190; y < 315; y++) {
     for (let x = 320; x < 580; x++) {
       const i = (y * W + x) * 4;
-      if (hoodPlaidFront[i + 3] > 80 && y < 292 && (x < 395 || x > 505 || y < 268)) {
+      if (hoodPlaidFront[i + 3] > 80 && y < 306 && (x < 395 || x > 505 || y < 282)) {
         const [pr, pg, pb] = sampleWovenPlaid(x * 0.65, y * 0.65);
         hoodPlaidFront[i] = clamp(pr * 0.85);
         hoodPlaidFront[i + 1] = clamp(pg * 0.85);
@@ -675,17 +723,22 @@ async function generateModularHoods(src) {
       .png({ compressionLevel: 9 })
       .toFile(path.join(MOD_DIR, `hood-${h.name}-front.png`));
 
-    // Cleanly curve bottom rim on standalone catalog card so no square crop line appears
+    // Cleanly curve bottom & side silhouette on standalone catalog card so no boxy shoulder steps appear
     const cardMask = new Uint8ClampedArray(h.back);
-    for (let y = 225; y < 305; y++) {
-      for (let x = 260; x < 640; x++) {
+    for (let y = 70; y < 305; y++) {
+      for (let x = 250; x < 650; x++) {
         const idx = (y * W + x) * 4;
         if (cardMask[idx + 3] === 0) continue;
-        const dx = (x - 450) / 160;
-        const curveLimit = 272 + 22 * (1 - dx * dx);
-        if (y > curveLimit) cardMask[idx + 3] = 0;
-        else if (y > curveLimit - 8) {
-          cardMask[idx + 3] = clamp(cardMask[idx + 3] * ((curveLimit - y) / 8));
+        const dx = (x - 450) / 140;
+        const curveLimit = 268 + 20 * Math.max(0, 1 - dx * dx);
+        const sideHalfW = y < 175 ? 168 : mix(168, 128, smoothstep(175, 275, y));
+        const distSide = Math.abs(x - 450) - sideHalfW;
+        if (y > curveLimit || distSide > 0) {
+          cardMask[idx + 3] = 0;
+        } else {
+          const yFade = y > curveLimit - 8 ? (curveLimit - y) / 8 : 1;
+          const xFade = distSide > -8 ? -distSide / 8 : 1;
+          cardMask[idx + 3] = clamp(cardMask[idx + 3] * Math.min(yFade, xFade));
         }
       }
     }
@@ -731,13 +784,13 @@ async function generateModularCollars(src) {
   // Top neck curve around y: 172..192
   const collarCutMask = await svgToRGBA(
     `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 332 222 C 342 192, 362 172, 386 168 L 514 168 C 538 172, 558 192, 568 222 L 508 292 L 450 232 L 392 292 Z" fill="white" />
+      <path d="M 332 222 C 344 196, 368 186, 396 196 C 428 210, 472 210, 504 196 C 532 186, 556 196, 568 222 L 508 292 L 450 234 L 392 292 Z" fill="white" />
     </svg>`,
     W,
     H
   );
 
-  // Extract genuine white poplin collar (removing hanger pixels inside collar triangle y < 224 & warm wood)
+  // Extract genuine white poplin collar (removing hanger pixels inside collar triangle y < 220 & warm wood)
   const extractRealCollar = () => {
     const out = new Uint8ClampedArray(W * H * 4);
     for (let y = 160; y < 310; y++) {
@@ -752,8 +805,8 @@ async function generateModularCollars(src) {
           a = shirtData[i + 3];
         if (a < 30) continue;
 
-        // Exclude wooden hanger inside center neck opening (warm brown wood & silver hook)
-        const isWoodOrHook = y < 214 && (r - b > 14 || r < 140);
+        // Exclude wooden hanger & inner neck shadow inside center collar opening
+        const isWoodOrHook = y < 220 && (r - b > 10 || (r + g + b) / 3 < 204);
         if (isWoodOrHook) continue;
 
         out[i] = r;
@@ -767,15 +820,14 @@ async function generateModularCollars(src) {
 
   const whiteCollarBase = extractRealCollar();
 
-  // Slightly widen/fit collar (~1.08x around center 450,210) so it hugs Base Tee ribbed neck naturally!
+  // Fit photographed shirt collar cleanly around real DSLR Core Tee crewneck shoulders (collarShoulderY=198)
   const fitCollarToTee = async (rgbaBuf) => {
     const cropped = await sharp(Buffer.from(rgbaBuf), { raw: { width: W, height: H, channels: 4 } })
       .extract({ left: 325, top: 162, width: 250, height: 140 })
-      .resize(266, 148)
+      .resize(264, 150)
       .png()
       .toBuffer();
 
-    // Subtle downward collar drop shadow onto Base Tee (aligned at top=181 over crewneck)
     const shadowSvg = Buffer.from(`
       <svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -783,7 +835,7 @@ async function generateModularCollars(src) {
             <feGaussianBlur stdDeviation="5" />
           </filter>
         </defs>
-        <path d="M 326 242 L 390 315 L 450 252 L 510 315 L 574 242" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="7" filter="url(#cs)" />
+        <path d="M 326 246 L 392 322 L 450 258 L 508 322 L 574 246" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="7" filter="url(#cs)" />
       </svg>
     `);
 
@@ -792,7 +844,7 @@ async function generateModularCollars(src) {
     })
       .composite([
         { input: shadowSvg, left: 0, top: 0 },
-        { input: cropped, left: 317, top: 181 },
+        { input: cropped, left: 318, top: 184 },
       ])
       .ensureAlpha()
       .raw()
@@ -906,8 +958,8 @@ async function buildModularQC() {
       frontHead: path.join(MOD_DIR, 'collar-plaid.png'),
     },
     {
-      label: 'Plug Tee + Dragon Slv + Hood Black',
-      base: path.join(GARMENTS_DIR, 'plug-tee-black-front.png'),
+      label: 'Core Charcoal + Dragon Slv + Hood Black',
+      base: path.join(GARMENTS_DIR, 'core-tee-charcoal-front.png'),
       sleeve: path.join(MOD_DIR, 'sleeve-dragon.png'),
       backHead: path.join(MOD_DIR, 'hood-black-back.png'),
       frontHead: path.join(MOD_DIR, 'hood-black-front.png'),
