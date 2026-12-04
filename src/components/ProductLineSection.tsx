@@ -33,8 +33,8 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
             Lini Produk
           </h2>
           <p className="mt-1 text-[13px] text-[#555555]">
-            Komponen modular PlugFit — Base Tee 300 GSM, detachable Sleeve,
-            Hoodie, dan Kerah
+            Komponen modular PlugFit Archive 01 — Base Tee 300 GSM polos,
+            setengah lengan (Half-Sleeve), serta Hood &amp; Kerah lepas-pasang
           </p>
         </div>
 

@@ -39,10 +39,10 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
   onOpenSizeGuide,
   onAddComboToCart,
 }) => {
-  const [baseId, setBaseId] = useState<string>('core-black');
-  const [sleeveId, setSleeveId] = useState<string>('plaid');
-  const [headId, setHeadId] = useState<'none' | 'hoodie' | 'kerah'>('kerah');
-  const [headColorId, setHeadColorId] = useState<string>('plaid');
+  const [baseId, setBaseId] = useState<string>('base-olive');
+  const [sleeveId, setSleeveId] = useState<string>('yakuza');
+  const [headId, setHeadId] = useState<'none' | 'hoodie' | 'kerah'>('none');
+  const [headColorId, setHeadColorId] = useState<string>('cream');
   const [size, setSize] = useState<GarmentSize>('M');
 
   useEffect(() => {
@@ -105,10 +105,10 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
   };
 
   const handleReset = () => {
-    setBaseId('core-white');
+    setBaseId('base-olive');
     setSleeveId('none');
     setHeadId('none');
-    setHeadColorId('black');
+    setHeadColorId('cream');
     setSize('M');
   };
 
@@ -143,7 +143,7 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
       <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start">
         {/* LEFT: Live Layered High-Quality PNG Studio Canvas */}
         <div className="bg-white border border-[#111111]/10 p-4 sm:p-6 relative shadow-xs">
-          <div className="relative w-full aspect-[3/4] flex items-center justify-center overflow-hidden">
+          <div className="relative w-full aspect-[3/4] bg-[#EDEDEB] flex items-center justify-center overflow-hidden">
             {/* Layer 1 (z-10): Hoodie Back Volume behind Tee collar */}
             <AnimatePresence>
               {activeHeadColor?.backLayer && (
@@ -306,9 +306,14 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
 
           {/* 3. TOP / HEAD */}
           <div className="space-y-2">
-            <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#111111]/75">
-              TOP / HEAD
-            </p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#111111]/75">
+                TOP / HEAD
+              </p>
+              <span className="text-[11px] text-[#555555]">
+                Slot leher bersama — Hood &amp; Kerah saling menggantikan
+              </span>
+            </div>
             <div className="flex flex-wrap gap-2">
               {MODULAR_HEADS.map((h) => {
                 const active = h.id === headId;

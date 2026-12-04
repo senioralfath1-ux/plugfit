@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import {
   formatPrice,
-  PRODUCTS,
   type Currency,
   type GarmentSize,
   type Product,
@@ -27,7 +26,6 @@ interface CheckoutViewProps {
   currency: Currency;
   cartCount: number;
   onColorwayChange: (index: number) => void;
-  onSelectProduct: (productIndex: number) => void;
   onCurrencyChange: (currency: Currency) => void;
   onBackToWardrobe: () => void;
   onOpenCart: () => void;
@@ -54,7 +52,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   currency,
   cartCount,
   onColorwayChange,
-  onSelectProduct,
   onCurrencyChange,
   onBackToWardrobe,
   onOpenCart,
@@ -509,30 +506,30 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
           </div>
 
-          {/* Bottom Strip: Explore All 7 Archive 01 Pieces */}
+          {/* Bottom Strip: Explore All 4 Base Colorways */}
           <div className="mt-9 pt-5 border-t border-[#0D0D0D]/12 w-full">
             <p className="text-[9.5px] font-mono-spec tracking-[0.18em] uppercase text-[#0D0D0D]/55 mb-3 text-center lg:text-left">
-              EXPLORE ARCHIVE 01
+              PILIHAN WARNA BASE 300 GSM
             </p>
-            <div className="grid grid-cols-7 gap-1.5">
-              {PRODUCTS.map((item, idx) => {
-                const isCur = item.id === product.id;
+            <div className="grid grid-cols-4 gap-2">
+              {product.colorways.map((cw, idx) => {
+                const isCur = idx === colorwayIndex;
                 return (
                   <button
-                    key={item.id}
+                    key={cw.id}
                     type="button"
-                    onClick={() => onSelectProduct(idx)}
-                    title={item.name}
-                    aria-label={`Switch to ${item.name}`}
-                    className={`p-1 border transition-all cursor-pointer aspect-[3/4] flex items-center justify-center ${
+                    onClick={() => onColorwayChange(idx)}
+                    title={cw.name}
+                    aria-label={`Switch colorway to ${cw.name}`}
+                    className={`p-1.5 border transition-all cursor-pointer aspect-[3/4] flex items-center justify-center ${
                       isCur
                         ? 'border-[#0D0D0D] bg-white shadow-xs'
                         : 'border-[#0D0D0D]/12 bg-white/35 hover:border-[#0D0D0D]/55'
                     }`}
                   >
                     <img
-                      src={item.colorways[0].frontImage}
-                      alt={item.name}
+                      src={cw.frontImage}
+                      alt={cw.name}
                       className="w-full h-full object-contain"
                     />
                   </button>

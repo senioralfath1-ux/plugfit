@@ -19,6 +19,7 @@ import {
   ModularSimulator,
   type SimulatorPreset,
 } from './components/ModularSimulator';
+import { ModularTechSection } from './components/ModularTechSection';
 import { InfoFaqSection } from './components/InfoFaqSection';
 import { CheckoutView } from './components/CheckoutView';
 import { CartDrawer } from './components/CartDrawer';
@@ -36,10 +37,16 @@ type ViewMode = 'landing' | 'inspect' | 'checkout';
 const CART_STORAGE_KEY = 'plugfit_archive01_cart';
 const ORDERS_STORAGE_KEY = 'plugfit_archive01_orders';
 
+const BASE_COLORWAY_TO_SIM_ID: Record<string, string> = {
+  'washed-olive': 'base-olive',
+  'obsidian-black': 'base-black',
+  'off-white-cream': 'base-cream',
+  'washed-charcoal': 'base-charcoal',
+};
+
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('landing');
-  // Start centered on Brushed Suede Bomber (index 3)
-  const [activeProductIndex, setActiveProductIndex] = useState<number>(3);
+  const [activeProductIndex, setActiveProductIndex] = useState<number>(0);
   const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [colorwayIndex, setColorwayIndex] = useState<number>(0);
   const [inspectSide, setInspectSide] = useState<'front' | 'back'>('front');
@@ -116,17 +123,16 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(''), 2400);
   };
 
-  const activeProduct = PRODUCTS[activeProductIndex];
+  const activeProduct = PRODUCTS[activeProductIndex] ?? PRODUCTS[0];
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const openInspector = (index: number) => {
     setActiveProductIndex(index);
-    setColorwayIndex(0);
     setInspectSide(rackSide);
     setViewMode('inspect');
   };
 
-  const openCheckout = (index: number, preserveColorway = false) => {
+  const openCheckout = (index: number, preserveColorway = true) => {
     setActiveProductIndex(index);
     if (!preserveColorway) setColorwayIndex(0);
     setViewMode('checkout');
@@ -347,22 +353,32 @@ export function App() {
             <ClothingRack
               products={PRODUCTS}
               activeIndex={activeProductIndex}
+              colorwayIndex={colorwayIndex}
               rackSide={rackSide}
               currency={currency}
               isBlurred={viewMode === 'inspect'}
-              onActiveIndexChange={(idx) => {
-                setActiveProductIndex(idx);
-                setRackSide('front');
-                setColorwayIndex(0);
-              }}
+              onSelectColorway={(cIdx) => setColorwayIndex(cIdx)}
               onToggleRackSide={() =>
                 setRackSide((prev) => (prev === 'front' ? 'back' : 'front'))
               }
               onInspectProduct={openInspector}
+              onCustomizeBase={(cIdx) => {
+                const cw = activeProduct.colorways[cIdx] ?? activeProduct.colorways[0];
+                const nextBaseId = BASE_COLORWAY_TO_SIM_ID[cw.id] ?? 'base-olive';
+                setSimPreset({
+                  baseId: nextBaseId,
+                  sleeveId: 'yakuza',
+                  headId: 'none',
+                  headColorId: 'cream',
+                  nonce: Date.now(),
+                });
+                const simEl = document.getElementById('simulator');
+                if (simEl) simEl.scrollIntoView({ behavior: 'smooth' });
+              }}
               onAddActiveToCart={(idx) =>
-                handleAddToCart(PRODUCTS[idx], 0, 'M', 1, false)
+                handleAddToCart(PRODUCTS[idx], colorwayIndex, 'M', 1, false)
               }
-              onSeeAvailability={(idx) => openCheckout(idx, false)}
+              onSeeAvailability={(idx) => openCheckout(idx, true)}
             />
 
             <ProductLineSection currency={currency} />
@@ -373,6 +389,8 @@ export function App() {
               onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
               onAddComboToCart={handleAddComboToCart}
             />
+
+            <ModularTechSection />
 
             <InfoFaqSection
               onOpenAbout={() => setIsAboutOpen(true)}
@@ -389,6 +407,7 @@ export function App() {
                   product={activeProduct}
                   colorwayIndex={colorwayIndex}
                   side={inspectSide}
+                  showProductNav={PRODUCTS.length > 1}
                   onColorwayChange={setColorwayIndex}
                   onSideChange={setInspectSide}
                   onPrevProduct={handlePrevProduct}
@@ -407,10 +426,6 @@ export function App() {
           currency={currency}
           cartCount={cartCount}
           onColorwayChange={setColorwayIndex}
-          onSelectProduct={(idx) => {
-            setActiveProductIndex(idx);
-            setColorwayIndex(0);
-          }}
           onCurrencyChange={setCurrency}
           onBackToWardrobe={() => setViewMode('landing')}
           onOpenCart={() => setIsCartOpen(true)}

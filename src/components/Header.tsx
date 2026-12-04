@@ -136,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => navigateToSection('rak')}
                 className="py-1.5 hover:text-[#4E9F00] transition-colors cursor-pointer"
               >
-                RAK KOLEKSI
+                SHOWCASE BASE
               </button>
               <button
                 type="button"
@@ -151,6 +151,13 @@ export const Header: React.FC<HeaderProps> = ({
                 className="py-1.5 hover:text-[#4E9F00] transition-colors cursor-pointer"
               >
                 SIMULATOR
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateToSection('cara-kerja')}
+                className="py-1.5 hover:text-[#4E9F00] transition-colors cursor-pointer"
+              >
+                CARA KERJA
               </button>
               <button
                 type="button"

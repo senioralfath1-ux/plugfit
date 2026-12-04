@@ -82,11 +82,12 @@ export const AboutModal: React.FC<{
       </h3>
 
       <p className="text-sm leading-relaxed text-[#0F0F0F]/80">
-        Born out of Jakarta’s underground garment ateliers, <strong>PlugFit</strong>{' '}
-        bridges raw studio craft with industrial precision. Archive 01 rejects
-        disposable seasonal drops in favor of seven hyper-curated silhouettes:
-        300 GSM compact combed cotton knits, stone-washed Japanese denim,
-        full-grain leather & brushed suede outerwear, and unbranded poplin shirting.
+        Lahir dari studio garmen Jakarta, <strong>PlugFit</strong> menghadirkan
+        sistem streetwear modular lepas-pasang (<em>plug-and-play</em>). Archive
+        01 memusatkan konstruksi pada satu siluet{' '}
+        <strong>Modular Base Tee 300 GSM</strong> polos berkualitas tinggi
+        dengan port kancing jepret tersembunyi di lingkar leher &amp; ujung
+        lengan — bebas dipasang half-sleeve, hood, atau kerah.
       </p>
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-[#0F0F0F]/15 text-center">
@@ -97,15 +98,15 @@ export const AboutModal: React.FC<{
           </p>
         </div>
         <div className="p-3 bg-white/60 border border-[#0F0F0F]/10">
-          <p className="font-display font-black text-lg">07 PCS</p>
+          <p className="font-display font-black text-lg">1 + 9</p>
           <p className="text-[10px] tracking-[0.12em] uppercase text-[#0F0F0F]/60">
-            CURATED RACK
+            BASE &amp; MODULES
           </p>
         </div>
         <div className="p-3 bg-white/60 border border-[#0F0F0F]/10">
-          <p className="font-display font-black text-lg">ID / WW</p>
+          <p className="font-display font-black text-lg">SNAP-LOCK</p>
           <p className="text-[10px] tracking-[0.12em] uppercase text-[#0F0F0F]/60">
-            STUDIO DISPATCH
+            CONCEALED PORT
           </p>
         </div>
       </div>
@@ -532,6 +533,19 @@ export const SizeGuideModal: React.FC<{
           </tbody>
         </table>
       </div>
+
+      <div className="pt-2 border-t border-[#0F0F0F]/12 space-y-2">
+        <p className="font-mono-spec text-[10px] font-bold tracking-[0.14em] uppercase text-[#0F0F0F]/65">
+          TECHNICAL FLAT SKETCH &amp; SAMBUNGAN KANCING 300 GSM
+        </p>
+        <div className="border border-[#0F0F0F]/12 bg-white p-2">
+          <img
+            src={`${import.meta.env.BASE_URL}tech/technical-flat-sketch.jpg`}
+            alt="Technical flat sketch ukuran dan titik kancing modular PlugFit"
+            className="w-full h-auto object-contain"
+          />
+        </div>
+      </div>
     </div>
   </ModalFrame>
 );
@@ -555,7 +569,7 @@ export const NewArrivalsSearchModal: React.FC<{
     <ModalFrame
       isOpen={isOpen}
       onClose={onClose}
-      title="ARCHIVE 01 — NEW ARRIVALS & SEARCH"
+      title="ARCHIVE 01 — MODULAR BASE CATALOG"
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-5">
@@ -565,7 +579,7 @@ export const NewArrivalsSearchModal: React.FC<{
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pieces by name or category (e.g. Suede, Leather, Denim, Tee)..."
+            placeholder="Cari komponen PlugFit (Base Tee, Olive, Black, Cream, Charcoal)..."
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#0F0F0F]/20 text-xs focus:outline-none focus:border-[#0F0F0F]"
           />
         </div>

@@ -8,6 +8,7 @@ interface GarmentInspectorProps {
   product: Product;
   colorwayIndex: number;
   side: 'front' | 'back';
+  showProductNav?: boolean;
   onColorwayChange: (index: number) => void;
   onSideChange: (side: 'front' | 'back') => void;
   onPrevProduct: () => void;
@@ -20,6 +21,7 @@ export const GarmentInspector: React.FC<GarmentInspectorProps> = ({
   product,
   colorwayIndex,
   side,
+  showProductNav = true,
   onColorwayChange,
   onSideChange,
   onPrevProduct,
@@ -43,10 +45,10 @@ export const GarmentInspector: React.FC<GarmentInspectorProps> = ({
   // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft' && showProductNav) {
         e.preventDefault();
         onPrevProduct();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && showProductNav) {
         e.preventDefault();
         onNextProduct();
       } else if (e.key === 'Escape') {
@@ -60,7 +62,7 @@ export const GarmentInspector: React.FC<GarmentInspectorProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onPrevProduct, onNextProduct, onClose, onSideChange]);
+  }, [showProductNav, onPrevProduct, onNextProduct, onClose, onSideChange]);
 
   const handleSelectColorway = (nextIdx: number) => {
     if (nextIdx === safeColorIdx) return;
@@ -80,25 +82,28 @@ export const GarmentInspector: React.FC<GarmentInspectorProps> = ({
       role="dialog"
       aria-label={`Inspecting ${product.name}`}
     >
-      {/* Left Circular Navigation Arrow */}
-      <button
-        type="button"
-        onClick={onPrevProduct}
-        aria-label="Previous garment"
-        className="pointer-events-auto fixed left-4 md:left-10 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-11 md:h-11 rounded-full border border-[#111111]/20 bg-white/55 backdrop-blur-sm flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-all duration-200 cursor-pointer shadow-sm"
-      >
-        <ArrowLeft className="w-4 h-4 stroke-[1.8]" />
-      </button>
+      {/* Prev / Next Product Arrows (hidden when catalog focuses on 1 garment) */}
+      {showProductNav && (
+        <>
+          <button
+            type="button"
+            onClick={onPrevProduct}
+            aria-label="Previous garment"
+            className="pointer-events-auto fixed left-4 md:left-10 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-11 md:h-11 rounded-full border border-[#111111]/20 bg-white/55 backdrop-blur-sm flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-all duration-200 cursor-pointer shadow-sm"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[1.8]" />
+          </button>
 
-      {/* Right Circular Navigation Arrow */}
-      <button
-        type="button"
-        onClick={onNextProduct}
-        aria-label="Next garment"
-        className="pointer-events-auto fixed right-4 md:right-10 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-11 md:h-11 rounded-full border border-[#111111]/20 bg-white/55 backdrop-blur-sm flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-all duration-200 cursor-pointer shadow-sm"
-      >
-        <ArrowRight className="w-4 h-4 stroke-[1.8]" />
-      </button>
+          <button
+            type="button"
+            onClick={onNextProduct}
+            aria-label="Next garment"
+            className="pointer-events-auto fixed right-4 md:right-10 top-1/2 -translate-y-1/2 z-40 w-10 h-10 md:w-11 md:h-11 rounded-full border border-[#111111]/20 bg-white/55 backdrop-blur-sm flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-all duration-200 cursor-pointer shadow-sm"
+          >
+            <ArrowRight className="w-4 h-4 stroke-[1.8]" />
+          </button>
+        </>
+      )}
 
       {/* Main Garment Showcase + Physical Hang-Tags */}
       <div className="relative flex flex-col items-center justify-center w-full max-w-4xl">
