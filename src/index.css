@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Archivo', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-marquee: 'Space Grotesk', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --plugfit-lime: #6be600;
+    --plugfit-wall: #eaeae7;
+    --plugfit-ink: #0f0f0f;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: var(--plugfit-wall);
+    color: var(--plugfit-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-marquee {
+  font-family: var(--font-marquee);
+}
+
+.font-mono-spec {
+  font-family: var(--font-mono);
+}
+
+/* Studio seamless cyclorama backdrop */
+.studio-wall {
+  background: radial-gradient(
+    ellipse 85% 78% at 50% 38%,
+    #f5f5f2 0%,
+    #ecece9 48%,
+    #dcdcd7 100%
+  );
+}
+
+/* Dark macro editorial stage backdrop */
+.editorial-dark-stage {
+  background: radial-gradient(
+    circle at 50% 34%,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.025) 38%,
+    #060606 78%
+  );
+}
+
+/* Brushed chrome clothing rack rail */
+.chrome-rail {
+  background: linear-gradient(
+    180deg,
+    #8d9094 0%,
+    #e5e7ea 18%,
+    #ffffff 36%,
+    #a5a8ad 58%,
+    #707378 82%,
+    #b6b9be 100%
+  );
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.24),
+    0 12px 24px rgba(0, 0, 0, 0.09);
+}
+
+.chrome-bracket {
+  background: radial-gradient(
+    circle at 32% 28%,
+    #ffffff 0%,
+    #d6d8dc 28%,
+    #8a8d93 68%,
+    #4c4f54 100%
+  );
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+/* Seamless infinite marquee animation */
+@keyframes plugfit-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-plugfit-marquee {
+  display: flex;
+  width: max-content;
+  animation: plugfit-marquee 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-plugfit-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom slim minimalist scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 15, 15, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 15, 15, 0.42);
+}
