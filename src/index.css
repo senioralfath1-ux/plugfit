@@ -22,8 +22,9 @@
     width: 100%;
     min-height: 100%;
     font-family: var(--font-sans);
-    background-color: var(--plugfit-wall);
+    background-color: #ffffff;
     color: var(--plugfit-ink);
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;

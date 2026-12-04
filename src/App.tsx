@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   PRODUCTS,
   type CartItem,
@@ -8,10 +8,18 @@ import {
   type OrderRecord,
   type Product,
 } from './data/products';
+import type { HeroSlide } from './data/modular';
 import { Header } from './components/Header';
+import { HeroSection } from './components/HeroSection';
 import { MarqueeBar } from './components/MarqueeBar';
 import { ClothingRack } from './components/ClothingRack';
 import { GarmentInspector } from './components/GarmentInspector';
+import { ProductLineSection } from './components/ProductLineSection';
+import {
+  ModularSimulator,
+  type SimulatorPreset,
+} from './components/ModularSimulator';
+import { InfoFaqSection } from './components/InfoFaqSection';
 import { CheckoutView } from './components/CheckoutView';
 import { CartDrawer } from './components/CartDrawer';
 import {
@@ -23,18 +31,24 @@ import {
   SizeGuideModal,
 } from './components/Modals';
 
-type ViewMode = 'rack' | 'inspect' | 'checkout';
+type ViewMode = 'landing' | 'inspect' | 'checkout';
 
 const CART_STORAGE_KEY = 'plugfit_archive01_cart';
 const ORDERS_STORAGE_KEY = 'plugfit_archive01_orders';
 
 export function App() {
-  const [viewMode, setViewMode] = useState<ViewMode>('rack');
+  const [viewMode, setViewMode] = useState<ViewMode>('landing');
   // Start centered on Archive 01 Varsity Jacket (index 3)
   const [activeProductIndex, setActiveProductIndex] = useState<number>(3);
+  const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [colorwayIndex, setColorwayIndex] = useState<number>(0);
   const [inspectSide, setInspectSide] = useState<'front' | 'back'>('front');
   const [currency, setCurrency] = useState<Currency>('IDR');
+  const [simPreset, setSimPreset] = useState<SimulatorPreset | null>(null);
+
+  // Toast notification
+  const [toast, setToast] = useState<string>('');
+  const toastTimerRef = useRef<number | null>(null);
 
   // Persistent Cart & Orders
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
@@ -82,7 +96,6 @@ export function App() {
     }
   }, [orders]);
 
-  // Preload front/back garment images cleanly in background for zero flicker wipes
   useEffect(() => {
     PRODUCTS.forEach((p) => {
       p.colorways.forEach((cw) => {
@@ -92,7 +105,16 @@ export function App() {
         imgB.src = cw.backImage;
       });
     });
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
+
+  const showToast = (label: string) => {
+    setToast(`✓ Masuk tas: ${label}`);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(''), 2400);
+  };
 
   const activeProduct = PRODUCTS[activeProductIndex];
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -100,7 +122,7 @@ export function App() {
   const openInspector = (index: number) => {
     setActiveProductIndex(index);
     setColorwayIndex(0);
-    setInspectSide('front');
+    setInspectSide(rackSide);
     setViewMode('inspect');
   };
 
@@ -108,6 +130,7 @@ export function App() {
     setActiveProductIndex(index);
     if (!preserveColorway) setColorwayIndex(0);
     setViewMode('checkout');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   const handlePrevProduct = () => {
@@ -122,6 +145,20 @@ export function App() {
     setActiveProductIndex((prev) => (prev + 1) % PRODUCTS.length);
     setColorwayIndex(0);
     setInspectSide('front');
+  };
+
+  const mergeCartItem = (nextItem: CartItem) => {
+    setCartItems((prev) => {
+      const existing = prev.find((i) => i.key === nextItem.key);
+      if (existing) {
+        return prev.map((i) =>
+          i.key === nextItem.key
+            ? { ...i, quantity: i.quantity + nextItem.quantity }
+            : i
+        );
+      }
+      return [...prev, nextItem];
+    });
   };
 
   const buildCartItem = (
@@ -150,20 +187,62 @@ export function App() {
     product: Product,
     cIdx: number,
     size: GarmentSize,
-    quantity: number
+    quantity: number,
+    openDrawer = true
   ) => {
     const nextItem = buildCartItem(product, cIdx, size, quantity);
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.key === nextItem.key);
-      if (existing) {
-        return prev.map((i) =>
-          i.key === nextItem.key
-            ? { ...i, quantity: i.quantity + nextItem.quantity }
-            : i
-        );
-      }
-      return [...prev, nextItem];
+    mergeCartItem(nextItem);
+    showToast(product.name);
+    if (openDrawer) setIsCartOpen(true);
+  };
+
+  const handleAddSlideToCart = (slide: HeroSlide) => {
+    mergeCartItem({
+      key: `hero__${slide.id}__M`,
+      productId: slide.id,
+      productName: slide.subtitle,
+      colorwayId: slide.preset.headColorId,
+      colorwayName: 'ARCHIVE SET',
+      colorwayHex: '#161618',
+      size: 'M',
+      quantity: 1,
+      priceIDR: slide.priceIDR,
+      priceUSD: slide.priceUSD,
+      image: slide.image,
     });
+    showToast(slide.subtitle);
+  };
+
+  const handleCustomizeSlide = (slide: HeroSlide) => {
+    setSimPreset({ ...slide.preset, nonce: Date.now() });
+    const simEl = document.getElementById('simulator');
+    if (simEl) simEl.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleAddComboToCart = (combo: {
+    key: string;
+    name: string;
+    colorLabel: string;
+    hex: string;
+    size: GarmentSize;
+    priceIDR: number;
+    priceUSD: number;
+    image: string;
+  }) => {
+    mergeCartItem({
+      key: combo.key,
+      productId: 'modular-combo',
+      productName: combo.name,
+      colorwayId: combo.colorLabel,
+      colorwayName: combo.colorLabel,
+      colorwayHex: combo.hex,
+      size: combo.size,
+      quantity: 1,
+      priceIDR: combo.priceIDR,
+      priceUSD: combo.priceUSD,
+      image: combo.image,
+    });
+    showToast(combo.name);
     setIsCartOpen(true);
   };
 
@@ -237,47 +316,90 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen w-full relative">
+    <div className="min-h-screen w-full relative bg-white text-[#111111]">
       {viewMode !== 'checkout' ? (
-        <div className="studio-wall min-h-screen w-full relative overflow-hidden">
+        <>
           <Header
             isInspecting={viewMode === 'inspect'}
-            onLogoClick={() => setViewMode('rack')}
-            onAboutClick={() => setIsAboutOpen(true)}
-            onContactClick={() => setIsContactOpen(true)}
-            onCloseInspect={() => setViewMode('rack')}
-          />
-
-          <ClothingRack
-            products={PRODUCTS}
-            activeIndex={activeProductIndex}
-            isBlurred={viewMode === 'inspect'}
-            onActiveIndexChange={(idx) => {
-              setActiveProductIndex(idx);
-              setColorwayIndex(0);
+            cartCount={cartCount}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            onLogoClick={() => {
+              setViewMode('landing');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onInspectProduct={openInspector}
-            onSeeAvailability={(idx) => openCheckout(idx, false)}
+            onOpenCart={() => setIsCartOpen(true)}
+            onOpenAbout={() => setIsAboutOpen(true)}
+            onOpenContact={() => setIsContactOpen(true)}
+            onOpenOrders={() => setIsOrdersOpen(true)}
+            onCloseInspect={() => setViewMode('landing')}
           />
 
+          <main>
+            <HeroSection
+              currency={currency}
+              onAddSlideToCart={handleAddSlideToCart}
+              onCustomizeSlide={handleCustomizeSlide}
+            />
+
+            <MarqueeBar variant="inline-dark" />
+
+            <ClothingRack
+              products={PRODUCTS}
+              activeIndex={activeProductIndex}
+              rackSide={rackSide}
+              currency={currency}
+              isBlurred={viewMode === 'inspect'}
+              onActiveIndexChange={(idx) => {
+                setActiveProductIndex(idx);
+                setRackSide('front');
+                setColorwayIndex(0);
+              }}
+              onToggleRackSide={() =>
+                setRackSide((prev) => (prev === 'front' ? 'back' : 'front'))
+              }
+              onInspectProduct={openInspector}
+              onAddActiveToCart={(idx) =>
+                handleAddToCart(PRODUCTS[idx], 0, 'M', 1, false)
+              }
+              onSeeAvailability={(idx) => openCheckout(idx, false)}
+            />
+
+            <ProductLineSection currency={currency} />
+
+            <ModularSimulator
+              currency={currency}
+              presetTrigger={simPreset}
+              onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
+              onAddComboToCart={handleAddComboToCart}
+            />
+
+            <InfoFaqSection
+              onOpenAbout={() => setIsAboutOpen(true)}
+              onOpenContact={() => setIsContactOpen(true)}
+              onOpenOrders={() => setIsOrdersOpen(true)}
+            />
+          </main>
+
+          {/* Blurred Rack Inspection Modal Overlay */}
           <AnimatePresence>
             {viewMode === 'inspect' && (
-              <GarmentInspector
-                product={activeProduct}
-                colorwayIndex={colorwayIndex}
-                side={inspectSide}
-                onColorwayChange={setColorwayIndex}
-                onSideChange={setInspectSide}
-                onPrevProduct={handlePrevProduct}
-                onNextProduct={handleNextProduct}
-                onClose={() => setViewMode('rack')}
-                onSeeAvailability={() => openCheckout(activeProductIndex, true)}
-              />
+              <div className="fixed inset-0 z-30 bg-[#ECECE9]/88 backdrop-blur-md">
+                <GarmentInspector
+                  product={activeProduct}
+                  colorwayIndex={colorwayIndex}
+                  side={inspectSide}
+                  onColorwayChange={setColorwayIndex}
+                  onSideChange={setInspectSide}
+                  onPrevProduct={handlePrevProduct}
+                  onNextProduct={handleNextProduct}
+                  onClose={() => setViewMode('landing')}
+                  onSeeAvailability={() => openCheckout(activeProductIndex, true)}
+                />
+              </div>
             )}
           </AnimatePresence>
-
-          <MarqueeBar />
-        </div>
+        </>
       ) : (
         <CheckoutView
           product={activeProduct}
@@ -290,15 +412,34 @@ export function App() {
             setColorwayIndex(0);
           }}
           onCurrencyChange={setCurrency}
-          onBackToWardrobe={() => setViewMode('rack')}
+          onBackToWardrobe={() => setViewMode('landing')}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenSearch={() => setIsSearchOpen(true)}
           onOpenOrders={() => setIsOrdersOpen(true)}
           onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
-          onAddToCart={handleAddToCart}
+          onAddToCart={(p, c, s, q) => handleAddToCart(p, c, s, q, true)}
           onBuyNow={handleBuyNow}
         />
       )}
+
+      {/* Toast Notification */}
+      <div
+        role="status"
+        className="fixed left-0 right-0 bottom-5 flex justify-center pointer-events-none z-50 px-4"
+      >
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="bg-[#111111] text-white border border-white/25 px-5 py-3 text-[12.5px] font-medium shadow-xl"
+            >
+              {toast}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Drawers & Modals */}
       <CartDrawer
