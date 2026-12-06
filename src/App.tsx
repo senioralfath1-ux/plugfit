@@ -106,10 +106,16 @@ export function App() {
   useEffect(() => {
     PRODUCTS.forEach((p) => {
       p.colorways.forEach((cw) => {
-        const imgF = new Image();
-        imgF.src = cw.frontImage;
-        const imgB = new Image();
-        imgB.src = cw.backImage;
+        for (const src of [
+          cw.frontImage,
+          cw.backImage,
+          cw.rackFrontImage,
+          cw.rackBackImage,
+          cw.rackSideImage,
+        ]) {
+          const img = new Image();
+          img.src = src;
+        }
       });
     });
     return () => {

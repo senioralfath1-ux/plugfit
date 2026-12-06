@@ -10,6 +10,9 @@ export interface Colorway {
   textHex: string;
   frontImage: string;
   backImage: string;
+  rackFrontImage: string;
+  rackBackImage: string;
+  rackSideImage: string;
 }
 
 export interface Product {
@@ -79,7 +82,7 @@ export const PRODUCTS: Product[] = [
     category: 'MODULAR BASE',
     priceIDR: 465000,
     priceUSD: 30,
-    sideImage: asset('base-olive-front.png'),
+    sideImage: asset('rack-olive-side.png'),
     rackScale: 1.0,
     description:
       'Kanvas utama sistem PlugFit dengan potongan oversized drop-shoulder boxy cut dari katun heavyweight combed 300 GSM. Polos tanpa grafis dada, dilengkapi port kancing jepret matte gunmetal tersembunyi di lingkar dalam rib leher (untuk Hood atau Kerah) dan di tepi dalam ujung lengan pendek (untuk pasangan half-sleeve).',
@@ -99,6 +102,9 @@ export const PRODUCTS: Product[] = [
         textHex: '#F5F5F0',
         frontImage: asset('base-olive-front.png'),
         backImage: asset('base-olive-back.png'),
+        rackFrontImage: asset('rack-olive-front.png'),
+        rackBackImage: asset('rack-olive-back.png'),
+        rackSideImage: asset('rack-olive-side.png'),
       },
       {
         id: 'obsidian-black',
@@ -108,6 +114,9 @@ export const PRODUCTS: Product[] = [
         textHex: '#FFFFFF',
         frontImage: asset('base-black-front.png'),
         backImage: asset('base-black-back.png'),
+        rackFrontImage: asset('rack-black-front.png'),
+        rackBackImage: asset('rack-black-back.png'),
+        rackSideImage: asset('rack-black-side.png'),
       },
       {
         id: 'off-white-cream',
@@ -117,6 +126,9 @@ export const PRODUCTS: Product[] = [
         textHex: '#141414',
         frontImage: asset('base-cream-front.png'),
         backImage: asset('base-cream-back.png'),
+        rackFrontImage: asset('rack-cream-front.png'),
+        rackBackImage: asset('rack-cream-back.png'),
+        rackSideImage: asset('rack-cream-side.png'),
       },
       {
         id: 'washed-charcoal',
@@ -126,6 +138,9 @@ export const PRODUCTS: Product[] = [
         textHex: '#FFFFFF',
         frontImage: asset('base-charcoal-front.png'),
         backImage: asset('base-charcoal-back.png'),
+        rackFrontImage: asset('rack-charcoal-front.png'),
+        rackBackImage: asset('rack-charcoal-back.png'),
+        rackSideImage: asset('rack-charcoal-side.png'),
       },
     ],
   },
