@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   PRODUCTS,
-  RACK_SHOWCASE,
+  RACK_SHOWCASES,
   type CartItem,
   type Currency,
   type GarmentSize,
   type OrderRecord,
   type Product,
+  type RackShowcaseItem,
 } from './data/products';
 import type { HeroSlide } from './data/modular';
 import { Header } from './components/Header';
@@ -37,13 +38,6 @@ type ViewMode = 'landing' | 'inspect' | 'checkout';
 
 const CART_STORAGE_KEY = 'plugfit_archive01_cart';
 const ORDERS_STORAGE_KEY = 'plugfit_archive01_orders';
-
-const BASE_COLORWAY_TO_SIM_ID: Record<string, string> = {
-  'washed-olive': 'base-olive',
-  'obsidian-black': 'base-black',
-  'off-white-cream': 'base-cream',
-  'washed-charcoal': 'base-charcoal',
-};
 
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('landing');
@@ -104,14 +98,12 @@ export function App() {
   }, [orders]);
 
   useEffect(() => {
-    for (const src of [
-      RACK_SHOWCASE.sideImage,
-      RACK_SHOWCASE.frontImage,
-      RACK_SHOWCASE.backImage,
-    ]) {
-      const img = new Image();
-      img.src = src;
-    }
+    RACK_SHOWCASES.forEach((item) => {
+      for (const src of [item.sideImage, item.frontImage, item.backImage]) {
+        const img = new Image();
+        img.src = src;
+      }
+    });
     PRODUCTS.forEach((p) => {
       p.colorways.forEach((cw) => {
         for (const src of [cw.frontImage, cw.backImage]) {
@@ -134,8 +126,9 @@ export function App() {
   const activeProduct = PRODUCTS[activeProductIndex] ?? PRODUCTS[0];
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
-  const openInspector = (index: number) => {
+  const openInspector = (index: number, cwIdx?: number) => {
     setActiveProductIndex(index);
+    if (typeof cwIdx === 'number') setColorwayIndex(cwIdx);
     setInspectSide('front');
     setViewMode('inspect');
   };
@@ -363,12 +356,10 @@ export function App() {
               currency={currency}
               isBlurred={viewMode === 'inspect'}
               onInspectProduct={openInspector}
-              onCustomizeBase={(cIdx) => {
-                const cw = activeProduct.colorways[cIdx] ?? activeProduct.colorways[0];
-                const nextBaseId = BASE_COLORWAY_TO_SIM_ID[cw.id] ?? 'base-olive';
+              onCustomizeRackItem={(item: RackShowcaseItem) => {
                 setSimPreset({
-                  baseId: nextBaseId,
-                  sleeveId: 'yakuza',
+                  baseId: item.simBaseId,
+                  sleeveId: item.simSleeveId,
                   headId: 'none',
                   headColorId: 'cream',
                   nonce: Date.now(),
@@ -376,19 +367,22 @@ export function App() {
                 const simEl = document.getElementById('simulator');
                 if (simEl) simEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              onAddRackCrossmix={() =>
+              onAddRackItem={(item: RackShowcaseItem) =>
                 handleAddComboToCart({
-                  key: 'rack-olive-yakuza-M',
-                  name: RACK_SHOWCASE.title,
-                  colorLabel: 'Olive × Black Yakuza',
-                  hex: '#4A5240',
+                  key: `rack-${item.id}-M`,
+                  name: item.title,
+                  colorLabel: item.colorLabel,
+                  hex: item.hex,
                   size: 'M',
-                  priceIDR: RACK_SHOWCASE.priceIDR,
-                  priceUSD: RACK_SHOWCASE.priceUSD,
-                  image: RACK_SHOWCASE.frontImage,
+                  priceIDR: item.priceIDR,
+                  priceUSD: item.priceUSD,
+                  image: item.frontImage,
                 })
               }
-              onSeeAvailability={(idx) => openCheckout(idx, true)}
+              onSeeAvailability={(idx, cwIdx) => {
+                if (typeof cwIdx === 'number') setColorwayIndex(cwIdx);
+                openCheckout(idx, true);
+              }}
             />
 
             <ProductLineSection currency={currency} />

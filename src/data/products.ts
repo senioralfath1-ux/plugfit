@@ -70,16 +70,61 @@ export const formatPrice = (
   return `Rp ${amountIDR.toLocaleString('id-ID')}`;
 };
 
-export const RACK_SHOWCASE = {
-  title: 'MODULAR CROSS-MIX — OLIVE × YAKUZA',
-  subtitle:
-    'Base Heavyweight Olive 300 GSM + Half-Sleeve Black Yakuza · Kancing Jepret Tersembunyi',
-  priceIDR: 645000,
-  priceUSD: 41,
-  sideImage: asset('rack-olive-yakuza-side.png'),
-  frontImage: asset('rack-olive-yakuza-front.png'),
-  backImage: asset('rack-olive-yakuza-back.png'),
-} as const;
+export interface RackShowcaseItem {
+  id: string;
+  shortLabel: string;
+  title: string;
+  subtitle: string;
+  colorLabel: string;
+  hex: string;
+  priceIDR: number;
+  priceUSD: number;
+  simBaseId: string;
+  simSleeveId: string;
+  productColorwayIndex: number;
+  sideImage: string;
+  frontImage: string;
+  backImage: string;
+}
+
+export const RACK_SHOWCASES: RackShowcaseItem[] = [
+  {
+    id: 'olive-yakuza',
+    shortLabel: 'OLIVE × YAKUZA',
+    title: 'MODULAR CROSS-MIX — OLIVE × YAKUZA',
+    subtitle:
+      'Base Heavyweight Olive 300 GSM + Half-Sleeve Black Yakuza · Kancing Jepret Tersembunyi',
+    colorLabel: 'Olive × Black Yakuza',
+    hex: '#4A5240',
+    priceIDR: 645000,
+    priceUSD: 41,
+    simBaseId: 'base-olive',
+    simSleeveId: 'yakuza',
+    productColorwayIndex: 0,
+    sideImage: asset('rack-olive-yakuza-side.png'),
+    frontImage: asset('rack-olive-yakuza-front.png'),
+    backImage: asset('rack-olive-yakuza-back.png'),
+  },
+  {
+    id: 'cream-flame',
+    shortLabel: 'CREAM × FLAME',
+    title: 'MODULAR CROSS-MIX — CREAM × FLAME',
+    subtitle:
+      'Base Heavyweight Cream 300 GSM + Half-Sleeve Cream Flame · Kancing Jepret Tersembunyi',
+    colorLabel: 'Cream × Cream Flame',
+    hex: '#E5DFD3',
+    priceIDR: 625000,
+    priceUSD: 40,
+    simBaseId: 'base-cream',
+    simSleeveId: 'flame',
+    productColorwayIndex: 2,
+    sideImage: asset('rack-cream-flame-side.png'),
+    frontImage: asset('rack-cream-flame-front.png'),
+    backImage: asset('rack-cream-flame-back.png'),
+  },
+];
+
+export const RACK_SHOWCASE = RACK_SHOWCASES[0];
 
 export const PRODUCTS: Product[] = [
   {

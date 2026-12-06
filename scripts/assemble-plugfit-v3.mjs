@@ -1353,95 +1353,102 @@ async function buildWalnutHangerRack(geom) {
     .png()
     .toBuffer();
 
-  // --- 1. Single Signature Rack Front & Back: Olive Base + Black Yakuza Half-Sleeves on Dark Walnut Hanger ---
+  // --- 1. Two Signature Rack Front & Back Sets: Olive × Yakuza AND Cream × Flame on Dark Walnut Hanger ---
   const cropLeft = 58;
   const cropW = W - 116; // 784 encloses 760px tee + sleeves cleanly
   const cropTop = Math.max(0, geom.neckTopY - 6);
   const teeTargetY = Math.round(hangerTop + targetHangerH * 0.50);
 
-  const yakuzaSleeveFlipped = await sharp(path.join(MOD_DIR, 'sleeve-yakuza.png')).flop().png().toBuffer();
+  const rackGarmentSpecs = [
+    { key: 'olive-yakuza', baseColor: 'olive', sleeveFile: 'sleeve-yakuza.png' },
+    { key: 'cream-flame', baseColor: 'cream', sleeveFile: 'sleeve-flame.png' },
+  ];
 
-  for (const side of ['front', 'back']) {
-    const sleeveInput = side === 'front' ? path.join(MOD_DIR, 'sleeve-yakuza.png') : yakuzaSleeveFlipped;
-    const baseInput = path.join(GARMENTS_DIR, `base-olive-${side}.png`);
-    const comboRawBuf = await sharp({
-      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-    })
-      .composite([
-        { input: sleeveInput, left: 0, top: 0 },
-        { input: baseInput, left: 0, top: 0 },
-      ])
-      .ensureAlpha()
-      .raw()
-      .toBuffer();
+  for (const spec of rackGarmentSpecs) {
+    const sleeveFlipped = await sharp(path.join(MOD_DIR, spec.sleeveFile)).flop().png().toBuffer();
 
-    // Measure full bottom extent including Yakuza half-sleeve cuffs so nothing gets cropped
-    let comboMaxY = 1046;
-    for (let y = H - 1; y >= 980; y--) {
-      let found = false;
-      for (let x = cropLeft; x < cropLeft + cropW; x++) {
-        if (comboRawBuf[(y * W + x) * 4 + 3] > 20) {
-          comboMaxY = y;
-          found = true;
-          break;
-        }
-      }
-      if (found) break;
-    }
-    const comboH = Math.min(H - cropTop, comboMaxY - cropTop + 4);
-    const teeScale = Math.min((1108 - teeTargetY) / comboH, 860 / cropW);
-    const finalTeeH = Math.round(comboH * teeScale);
-    const finalTeeW = Math.round(cropW * teeScale);
-    const finalTeeLeft = Math.round(450 - (geom.neckCx - cropLeft) * teeScale);
-
-    const teeCrop = await sharp(comboRawBuf, { raw: { width: W, height: H, channels: 4 } })
-      .extract({ left: cropLeft, top: cropTop, width: cropW, height: comboH })
-      .resize(finalTeeW, finalTeeH, { kernel: sharp.kernel.lanczos3 })
-      .png()
-      .toBuffer();
-
-    const rackBuf = await sharp({
-      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-    })
-      .composite([
-        { input: hangerPng, left: hangerLeft, top: hangerTop },
-        { input: teeCrop, left: finalTeeLeft, top: teeTargetY },
-      ])
-      .ensureAlpha()
-      .raw()
-      .toBuffer();
-    const rackArr = new Uint8ClampedArray(rackBuf.buffer, rackBuf.byteOffset, rackBuf.byteLength);
-
-    if (side === 'front') {
-      const hangerLayerBuf = await sharp({
+    for (const side of ['front', 'back']) {
+      const sleeveInput = side === 'front' ? path.join(MOD_DIR, spec.sleeveFile) : sleeveFlipped;
+      const baseInput = path.join(GARMENTS_DIR, `base-${spec.baseColor}-${side}.png`);
+      const comboRawBuf = await sharp({
         create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
       })
-        .composite([{ input: hangerPng, left: hangerLeft, top: hangerTop }])
+        .composite([
+          { input: sleeveInput, left: 0, top: 0 },
+          { input: baseInput, left: 0, top: 0 },
+        ])
         .ensureAlpha()
         .raw()
         .toBuffer();
-      const hArr = new Uint8ClampedArray(hangerLayerBuf.buffer, hangerLayerBuf.byteOffset, hangerLayerBuf.byteLength);
-      const frontInnerLipY = (x) => {
-        const dx = (x - 450) / 108;
-        return teeTargetY + 12 + 52 * (1 - dx * dx);
-      };
-      for (let y = hangerTop; y < teeTargetY + 75; y++) {
-        for (let x = 342; x <= 558; x++) {
-          const i = (y * W + x) * 4;
-          if (hArr[i + 3] > 30 && y < frontInnerLipY(x)) {
-            const a = hArr[i + 3] / 255;
-            rackArr[i] = clamp(mix(rackArr[i], hArr[i], a));
-            rackArr[i + 1] = clamp(mix(rackArr[i + 1], hArr[i + 1], a));
-            rackArr[i + 2] = clamp(mix(rackArr[i + 2], hArr[i + 2], a));
-            rackArr[i + 3] = Math.max(rackArr[i + 3], hArr[i + 3]);
+
+      // Measure full bottom extent including half-sleeve cuffs so nothing gets cropped
+      let comboMaxY = 1046;
+      for (let y = H - 1; y >= 980; y--) {
+        let found = false;
+        for (let x = cropLeft; x < cropLeft + cropW; x++) {
+          if (comboRawBuf[(y * W + x) * 4 + 3] > 20) {
+            comboMaxY = y;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+      const comboH = Math.min(H - cropTop, comboMaxY - cropTop + 4);
+      const teeScale = Math.min((1108 - teeTargetY) / comboH, 860 / cropW);
+      const finalTeeH = Math.round(comboH * teeScale);
+      const finalTeeW = Math.round(cropW * teeScale);
+      const finalTeeLeft = Math.round(450 - (geom.neckCx - cropLeft) * teeScale);
+
+      const teeCrop = await sharp(comboRawBuf, { raw: { width: W, height: H, channels: 4 } })
+        .extract({ left: cropLeft, top: cropTop, width: cropW, height: comboH })
+        .resize(finalTeeW, finalTeeH, { kernel: sharp.kernel.lanczos3 })
+        .png()
+        .toBuffer();
+
+      const rackBuf = await sharp({
+        create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+      })
+        .composite([
+          { input: hangerPng, left: hangerLeft, top: hangerTop },
+          { input: teeCrop, left: finalTeeLeft, top: teeTargetY },
+        ])
+        .ensureAlpha()
+        .raw()
+        .toBuffer();
+      const rackArr = new Uint8ClampedArray(rackBuf.buffer, rackBuf.byteOffset, rackBuf.byteLength);
+
+      if (side === 'front') {
+        const hangerLayerBuf = await sharp({
+          create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+        })
+          .composite([{ input: hangerPng, left: hangerLeft, top: hangerTop }])
+          .ensureAlpha()
+          .raw()
+          .toBuffer();
+        const hArr = new Uint8ClampedArray(hangerLayerBuf.buffer, hangerLayerBuf.byteOffset, hangerLayerBuf.byteLength);
+        const frontInnerLipY = (x) => {
+          const dx = (x - 450) / 108;
+          return teeTargetY + 12 + 52 * (1 - dx * dx);
+        };
+        for (let y = hangerTop; y < teeTargetY + 75; y++) {
+          for (let x = 342; x <= 558; x++) {
+            const i = (y * W + x) * 4;
+            if (hArr[i + 3] > 30 && y < frontInnerLipY(x)) {
+              const a = hArr[i + 3] / 255;
+              rackArr[i] = clamp(mix(rackArr[i], hArr[i], a));
+              rackArr[i + 1] = clamp(mix(rackArr[i + 1], hArr[i + 1], a));
+              rackArr[i + 2] = clamp(mix(rackArr[i + 2], hArr[i + 2], a));
+              rackArr[i + 3] = Math.max(rackArr[i + 3], hArr[i + 3]);
+            }
           }
         }
       }
+      await savePng(rackArr, W, H, path.join(GARMENTS_DIR, `rack-${spec.key}-${side}.png`));
     }
-    await savePng(rackArr, W, H, path.join(GARMENTS_DIR, `rack-olive-yakuza-${side}.png`));
   }
 
-  // --- 2. Single Signature Rack True Side View (900x1200) from user's exact uploaded studio side photo! ---
+  // --- 2. Two Signature Rack True Side Views (900x1200): Olive × Yakuza AND Cream × Flame! ---
   {
     const { rgba: sRaw, w: sw, h: sh } = await loadRaw(path.join(REF_DIR, 'crossmix-olive-yakuza-side.jpg'));
     matteStudioSoft(sRaw, sw, sh, {
@@ -1484,18 +1491,17 @@ async function buildWalnutHangerRack(geom) {
     }
 
     const sExtract = { left: 215, top: 112, width: 396, height: 806 };
-    const targetSideH = 984; // Matches rack-olive-yakuza-front/back exact hanging height!
+    const targetSideH = 984; // Matches rack-*-front/back exact hanging height!
     const targetSideW = Math.round(sExtract.width * (targetSideH / sExtract.height)); // 483
+    const sideLeft = Math.round(450 - (425 - sExtract.left) * (targetSideH / sExtract.height));
+    const sideTop = 133; // Garment top collar lands at y ~ 148, bottom hem lands at y ~ 1102!
+
+    // 2A. Save Olive × Yakuza Side View
     const sideGarmentPng = await sharp(Buffer.from(sRaw), { raw: { width: sw, height: sh, channels: 4 } })
       .extract(sExtract)
       .resize(targetSideW, targetSideH, { kernel: sharp.kernel.lanczos3 })
       .png()
       .toBuffer();
-
-    // Align collar hole midpoint x_raw = 425 cleanly onto x_canvas = 450 right beneath the silver hook stem
-    const sideLeft = Math.round(450 - (425 - sExtract.left) * (targetSideH / sExtract.height));
-    const sideTop = 133; // Garment top collar lands at y ~ 148, bottom hem lands at y ~ 1102!
-
     await sharp({
       create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
     })
@@ -1505,9 +1511,192 @@ async function buildWalnutHangerRack(geom) {
       ])
       .png({ compressionLevel: 9 })
       .toFile(path.join(GARMENTS_DIR, 'rack-olive-yakuza-side.png'));
+
+    // 2B. Synthesize Cream × Flame True Side View from exact same 3D volume + native Gemini Cream sleeve + Flame ink!
+    const sCream = new Uint8ClampedArray(sRaw.length);
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const i = (y * sw + x) * 4;
+        const a = sRaw[i + 3];
+        if (a === 0) continue;
+        const r = sRaw[i], g = sRaw[i + 1], b = sRaw[i + 2];
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const t = clampFloat((lum - 0.08) / 0.42, 0, 1);
+        sCream[i] = clamp(mix(132, 236, t));
+        sCream[i + 1] = clamp(mix(124, 230, t));
+        sCream[i + 2] = clamp(mix(110, 218, t));
+        sCream[i + 3] = a;
+      }
+    }
+    // Paint crisp matte gunmetal neck snaps along top collar rib of Cream Side Tee
+    for (const [sx, sy] of [[346, 187], [387, 157], [434, 134], [459, 132]]) {
+      paintSnapSocket(sCream, sw, sx, sy, 4.0, true);
+    }
+
+    // Prepare native Gemini Cream forearm fabric + per-row exact opaque horizontal bounds (ZERO black transparent wedge!)
+    const { rgba: gemRaw, w: gw, h: gh } = await loadRaw(path.join(GEMINI_DIR, 'card-sleeve-plain-cream.png'));
+    matteStudioSoft(gemRaw, gw, gh, {
+      bgRgb: [224, 224, 224],
+      distThresh: 16,
+      maxWarmDiff: 4,
+      maxSat: 10,
+      featherSpread: 20,
+      minIslandPx: 5000,
+    });
+    const armW = 160, armH = 384;
+    const creamArmBuf = await sharp(Buffer.from(gemRaw), { raw: { width: gw, height: gh, channels: 4 } })
+      .extract({ left: 118, top: 325, width: 266, height: 716 })
+      .resize(armW, armH, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    const creamArm = new Uint8ClampedArray(creamArmBuf.buffer, creamArmBuf.byteOffset, creamArmBuf.byteLength);
+    const armRowL = new Int32Array(armH);
+    const armRowR = new Int32Array(armH);
+    for (let ay = 0; ay < armH; ay++) {
+      let rl = armW, rr = 0;
+      for (let ax = 0; ax < armW; ax++) {
+        if (creamArm[(ay * armW + ax) * 4 + 3] > 235) {
+          if (ax < rl) rl = ax;
+          if (ax > rr) rr = ax;
+        }
+      }
+      if (rr <= rl + 8) {
+        armRowL[ay] = 32;
+        armRowR[ay] = armW - 32;
+      } else {
+        // Inset 3px inside opaque fabric so sampling never touches matte edges
+        armRowL[ay] = Math.min(rr - 2, rl + 3);
+        armRowR[ay] = Math.max(rl + 2, rr - 3);
+      }
+    }
+
+    // Extract pure black tribal flame ink from v1-olive-base-flame-sheet.jpg (strict dark ink threshold -> ZERO grey box!)
+    const { rgba: flSheet, w: flW, h: flH } = await loadRaw(path.join(REF_DIR, 'v1-olive-base-flame-sheet.jpg'));
+    const flHalfW = 34, flHalfH = 194;
+    const flInkBuf = await sharp(Buffer.from(flSheet), { raw: { width: flW, height: flH, channels: 4 } })
+      .extract({ left: 572, top: 342, width: flHalfW, height: flHalfH })
+      .resize(28, 236, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    const flHalfScaledW = 28, flScaledH = 236;
+
+    // Exact forearm cuff arch & full left/right silhouette measured from crossmix-olive-yakuza-side.jpg
+    const cuffArchY = (x) => {
+      if (x <= 418) return mix(552, 523, clampFloat((x - 352) / 66, 0, 1));
+      return mix(523, 560, clampFloat((x - 418) / 88, 0, 1));
+    };
+    const armLeftAt = (y) => {
+      const f = clampFloat((y - 535) / 368, 0, 1);
+      return mix(364, 344, Math.pow(f, 0.85)) + 5 * Math.sin(f * Math.PI);
+    };
+    const armRightAt = (y) => {
+      const f = clampFloat((y - 535) / 368, 0, 1);
+      return mix(500, 450, Math.pow(f, 0.90)) + 4 * Math.sin(f * Math.PI);
+    };
+
+    // First clean any dark/red Yakuza dragon edge pixels just outside the sleeve on the cream torso
+    for (let y = 524; y <= 905; y++) {
+      const lx = armLeftAt(y);
+      const rx = armRightAt(y);
+      for (let x = Math.floor(lx - 18); x <= Math.ceil(rx + 22); x++) {
+        if (x >= lx && x <= rx) continue;
+        const i = (y * sw + x) * 4;
+        if (sRaw[i + 3] < 20) continue;
+        const r = sRaw[i], g = sRaw[i + 1], b = sRaw[i + 2];
+        const lum = (r + g + b) / 3;
+        const isYakuzaRemnant = lum < 36 || r > g + 9 || lum > 125;
+        if (isYakuzaRemnant) {
+          const sampleX = x < lx ? Math.max(240, Math.floor(lx - 22)) : Math.min(560, Math.ceil(rx + 26));
+          const si = (y * sw + sampleX) * 4;
+          if (sCream[si + 3] > 200) {
+            sCream[i] = sCream[si];
+            sCream[i + 1] = sCream[si + 1];
+            sCream[i + 2] = sCream[si + 2];
+          }
+        }
+      }
+    }
+
+    // Replace forearm Yakuza pixels cleanly inside exact side-profile sleeve silhouette with Cream Flame fabric
+    for (let y = 522; y <= 904; y++) {
+      const lx = armLeftAt(y);
+      const rx = armRightAt(y);
+      const span = Math.max(10, rx - lx);
+      const yn = clampFloat((y - 522) / 382, 0, 1);
+      const ay = clamp(Math.round(yn * (armH - 1)), 0, armH - 1);
+      const rowL = armRowL[ay];
+      const rowR = armRowR[ay];
+
+      for (let x = Math.floor(lx - 4); x <= Math.ceil(rx + 4); x++) {
+        const cuffY = cuffArchY(x);
+        if (y < cuffY) continue;
+        const i = (y * sw + x) * 4;
+        if (sRaw[i + 3] < 20) continue;
+
+        const u = (x - lx) / span;
+        if (u < -0.04 || u > 1.04) continue;
+        const edgeL = smoothstep(-0.02, 0.05, u);
+        const edgeR = 1 - smoothstep(0.95, 1.02, u);
+        const edgeTop = smoothstep(cuffY, cuffY + 4, y);
+        const edgeBot = 1 - smoothstep(898, 904, y);
+        const mask = edgeL * edgeR * edgeTop * edgeBot;
+        if (mask <= 0.01) continue;
+
+        const ax = clamp(Math.round(mix(rowL, rowR, clampFloat(u, 0, 1))), rowL, rowR);
+        const ai = (ay * armW + ax) * 4;
+        let cr = creamArm[ai], cg = creamArm[ai + 1], cb = creamArm[ai + 2];
+
+        // Match warm cream base tone & directional studio side lighting + cuff cast shadow
+        const cylLight = 0.78 + 0.24 * Math.sin(clampFloat(u, 0, 1) * Math.PI * 0.88 + 0.10);
+        const cuffShadow = 0.64 + 0.36 * smoothstep(cuffY, cuffY + 36, y);
+        cr = clamp(cr * cylLight * cuffShadow);
+        cg = clamp(cg * cylLight * cuffShadow);
+        cb = clamp(cb * cylLight * cuffShadow);
+
+        // Multiply ONLY pure black tribal flame ink centered down outer middle of forearm (y = 590..826)
+        const fy = y - 590;
+        if (fy >= 0 && fy < flScaledH) {
+          const cx = (lx + rx) * 0.5 + 2;
+          const dxFromSpine = Math.abs(x - cx);
+          if (dxFromSpine < flHalfScaledW) {
+            const fx = clamp(flHalfScaledW - 1 - Math.round(dxFromSpine), 0, flHalfScaledW - 1);
+            const fi = (fy * flHalfScaledW + fx) * 4;
+            const inkLum = (flInkBuf[fi] + flInkBuf[fi + 1] + flInkBuf[fi + 2]) / (3 * 255);
+            const inkAlpha = clampFloat((0.40 - inkLum) / 0.28, 0, 1);
+            if (inkAlpha > 0.02) {
+              const inkShade = 1 - inkAlpha * 0.88;
+              cr = clamp(cr * inkShade);
+              cg = clamp(cg * inkShade);
+              cb = clamp(cb * inkShade);
+            }
+          }
+        }
+
+        sCream[i] = clamp(mix(sCream[i], cr, mask));
+        sCream[i + 1] = clamp(mix(sCream[i + 1], cg, mask));
+        sCream[i + 2] = clamp(mix(sCream[i + 2], cb, mask));
+      }
+    }
+
+    const creamSidePng = await sharp(Buffer.from(sCream), { raw: { width: sw, height: sh, channels: 4 } })
+      .extract(sExtract)
+      .resize(targetSideW, targetSideH, { kernel: sharp.kernel.lanczos3 })
+      .png()
+      .toBuffer();
+    await sharp({
+      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .composite([
+        { input: hookWireBuf, left: Math.round(450 - hookSliceW / 2), top: hangerTop },
+        { input: creamSidePng, left: sideLeft, top: sideTop },
+      ])
+      .png({ compressionLevel: 9 })
+      .toFile(path.join(GARMENTS_DIR, 'rack-cream-flame-side.png'));
   }
 
-  console.log('✓ Step 1D: Single Olive × Yakuza Hanger Rack (Side/Front/Back) ready for #rak');
+  console.log('✓ Step 1D: Dual Rack Showcases (Olive × Yakuza & Cream × Flame Side/Front/Back) ready for #rak');
 }
 
 /**
@@ -1545,9 +1734,9 @@ async function buildQCSheet() {
       { label: 'rack-olive-yakuza-side', buf: await makeTile('garments', 'rack-olive-yakuza-side.png') },
       { label: 'rack-olive-yakuza-front', buf: await makeTile('garments', 'rack-olive-yakuza-front.png') },
       { label: 'rack-olive-yakuza-back', buf: await makeTile('garments', 'rack-olive-yakuza-back.png') },
-      { label: 'base-olive-front', buf: await makeTile('garments', 'base-olive-front.png') },
-      { label: 'base-cream-front', buf: await makeTile('garments', 'base-cream-front.png') },
-      { label: 'base-charcoal-front', buf: await makeTile('garments', 'base-charcoal-front.png') },
+      { label: 'rack-cream-flame-side', buf: await makeTile('garments', 'rack-cream-flame-side.png') },
+      { label: 'rack-cream-flame-front', buf: await makeTile('garments', 'rack-cream-flame-front.png') },
+      { label: 'rack-cream-flame-back', buf: await makeTile('garments', 'rack-cream-flame-back.png') },
     ],
     [
       { label: 'plain-cream-card', buf: await makeTile('modular', 'sleeve-plain-cream-card.png') },
@@ -1655,8 +1844,8 @@ async function buildQCSheet() {
   );
   const p4 = await sharp(p4Bg)
     .composite([
-      { input: await mkRackImg('rack-olive-yakuza-side.png'), left: -56, top: 10 },
-      { input: await mkRackImg('rack-olive-yakuza-front.png'), left: 170, top: 10 },
+      { input: await mkRackImg('rack-olive-yakuza-front.png'), left: -24, top: 10 },
+      { input: await mkRackImg('rack-cream-flame-side.png'), left: 196, top: 10 },
     ])
     .png()
     .toBuffer();
@@ -1668,7 +1857,7 @@ async function buildQCSheet() {
     { label: '1. Olive + Hood Cream (Centered & Asymmetric Check)', buf: p1, x: cGap, y: cGap },
     { label: '2. Olive + Polos Hitam Right Cuff (No Vertical Cut/Teeth)', buf: p2, x: cGap * 2 + pW, y: cGap },
     { label: '3. Charcoal + Kerah Cream (Snug Height, Zero Pale Fringe)', buf: p3, x: cGap, y: cGap * 2 + pH + cLab },
-    { label: '4. Chrome Rail Single Olive x Yakuza (Side + Front)', buf: p4, x: cGap * 2 + pW, y: cGap * 2 + pH + cLab },
+    { label: '4. Chrome Rail Olive x Yakuza Front + Cream x Flame Side', buf: p4, x: cGap * 2 + pW, y: cGap * 2 + pH + cLab },
   ];
   const cTexts = closePanels.map(
     (p) => `<text x="${p.x + pW / 2}" y="${p.y + pH + 24}" font-family="monospace" font-size="13" fill="#B6F56B" text-anchor="middle">${p.label.replace(/&/g, '&amp;')}</text>`
