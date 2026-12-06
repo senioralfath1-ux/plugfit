@@ -1,43 +1,48 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Layers } from 'lucide-react';
-import { formatPrice, type Currency, type Product } from '../data/products';
+import {
+  RACK_SHOWCASE,
+  formatPrice,
+  type Currency,
+} from '../data/products';
+
+export type RackAngle = 'side' | 'front' | 'back';
 
 interface ClothingRackProps {
-  products: Product[];
   activeIndex: number;
-  colorwayIndex: number;
-  rackSide: 'front' | 'back';
   currency: Currency;
   isBlurred: boolean;
-  onSelectColorway: (index: number) => void;
-  onToggleRackSide: () => void;
   onInspectProduct: (index: number) => void;
   onCustomizeBase: (colorwayIndex: number) => void;
-  onAddActiveToCart: (index: number) => void;
+  onAddRackCrossmix: () => void;
   onSeeAvailability: (index: number) => void;
 }
 
+const ANGLE_OPTIONS: { id: RackAngle; label: string }[] = [
+  { id: 'side', label: 'Tampak samping' },
+  { id: 'front', label: 'Tampak depan' },
+  { id: 'back', label: 'Tampak belakang' },
+];
+
 /**
- * Interactive brushed-chrome studio hanger rail showcasing the 4 colorways
- * of PlugFit Modular Base Tee 300 GSM with spring slide & side-to-front spin.
+ * Interactive brushed-chrome studio hanger rail showcasing the single signature
+ * PlugFit Olive × Yakuza Cross-Mix garment with true side-profile hanging view
+ * and smooth spring side-to-front pivot on hover or tap.
  */
 export const ClothingRack: React.FC<ClothingRackProps> = ({
-  products,
   activeIndex,
-  colorwayIndex,
-  rackSide,
   currency,
   isBlurred,
-  onSelectColorway,
-  onToggleRackSide,
   onInspectProduct,
   onCustomizeBase,
-  onAddActiveToCart,
+  onAddRackCrossmix,
   onSeeAvailability,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [stageWidth, setStageWidth] = useState<number>(1280);
+  const [pinnedView, setPinnedView] = useState<RackAngle>('side');
+  const [isHovered, setIsHovered] = useState<boolean>(false);
   const [tiltDeg, setTiltDeg] = useState<number>(0);
 
   useEffect(() => {
@@ -50,59 +55,46 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  const product = products[activeIndex] ?? products[0];
-  const colorways = product.colorways;
-  const safeColorIdx = Math.max(0, Math.min(colorwayIndex, colorways.length - 1));
-  const activeColorway = colorways[safeColorIdx];
-
   const isCompact = stageWidth < 640;
   const isTablet = stageWidth >= 640 && stageWidth < 1024;
 
-  // Identical physical garment height across rack-*-front/back (900x1200) and rack-*-side (480x1200)
-  const rackHeightPx = isCompact ? 265 : isTablet ? 345 : 398;
-  const frontWidth = Math.round(rackHeightPx * 0.75);
-  const sideWidth = Math.round(rackHeightPx * 0.4);
-  const sideStep = isCompact ? 34 : isTablet ? 64 : 76;
-  const activeClearance = isCompact ? 88 : isTablet ? 140 : 168;
+  // Identical 900x1200 geometry across side, front, and back so hook stays locked on rail
+  const rackHeightPx = isCompact ? 290 : isTablet ? 360 : 410;
+  const stageHitWidth = Math.round(rackHeightPx * 0.72);
   const hangerTopPx = isCompact ? 10 : 9;
 
-  const computeOffsetX = (idx: number): number => {
-    const diff = idx - safeColorIdx;
-    if (diff === 0) return 0;
-    const sign = diff > 0 ? 1 : -1;
-    const steps = Math.abs(diff);
-    return sign * (activeClearance + (steps - 1) * sideStep);
-  };
+  // Desktop hover smoothly pivots resting side-view garment to face front
+  const displayView: RackAngle =
+    pinnedView === 'side' && isHovered && !isCompact ? 'front' : pinnedView;
 
-  const leftSpan = computeOffsetX(0);
-  const rightSpan = computeOffsetX(colorways.length - 1);
-  const idealCenterShift = -(leftSpan + rightSpan) / 2;
-  const clusterBias = isCompact
-    ? idealCenterShift
-    : Math.max(-75, Math.min(75, idealCenterShift * 0.45));
+  const currentSrc =
+    displayView === 'front'
+      ? RACK_SHOWCASE.frontImage
+      : displayView === 'back'
+        ? RACK_SHOWCASE.backImage
+        : RACK_SHOWCASE.sideImage;
 
-  const activeX = computeOffsetX(safeColorIdx) + clusterBias;
-  const clampedCaptionX = Math.max(
-    -(stageWidth * 0.28),
-    Math.min(stageWidth * 0.28, activeX)
-  );
+  const viewLabel =
+    displayView === 'front'
+      ? 'Tampak Depan'
+      : displayView === 'back'
+        ? 'Tampak Belakang'
+        : 'Tampak Samping';
 
-  const handleGarmentMouseMove = (
-    e: React.MouseEvent<HTMLDivElement>,
-    isActive: boolean
-  ) => {
-    if (!isActive || isCompact) return;
+  const handleGarmentMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isCompact) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const norm = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
     setTiltDeg(Math.max(-2.6, Math.min(2.6, norm * -2.4)));
   };
 
-  const handleSlotClick = (idx: number) => {
-    if (idx === safeColorIdx) {
-      onInspectProduct(activeIndex);
+  const handleGarmentClick = () => {
+    if (isCompact) {
+      setPinnedView((prev) =>
+        prev === 'side' ? 'front' : prev === 'front' ? 'back' : 'side'
+      );
     } else {
-      setTiltDeg(0);
-      onSelectColorway(idx);
+      onInspectProduct(activeIndex);
     }
   };
 
@@ -110,7 +102,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
     <motion.section
       id="rak"
       ref={containerRef}
-      aria-label="Rak Archive 01 Modular Base Tee 300 GSM"
+      aria-label="Rak Archive 01 Modular Cross-Mix Olive x Yakuza"
       animate={{
         filter: isBlurred ? 'blur(16px)' : 'blur(0px)',
         opacity: isBlurred ? 0.36 : 1,
@@ -124,21 +116,21 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
       {/* Section Heading */}
       <div className="px-5 text-center mb-6 md:mb-8">
         <p className="font-mono-spec text-[11px] font-semibold tracking-[0.16em] uppercase text-[#555555]">
-          3D GHOST MANNEQUIN · ARCHIVE 01 CANVAS
+          3D GHOST MANNEQUIN · ARCHIVE 01 SIGNATURE PIECE
         </p>
         <h2 className="mt-1 font-display font-extrabold text-[28px] md:text-[34px] tracking-[-0.02em] text-[#111111] uppercase">
           Modular Base Tee 300 GSM
         </h2>
         <p className="mt-1.5 text-[13px] text-[#555555]">
-          Arahkan kursor atau ketuk colorway di rak gantungan — klik item aktif
-          untuk inspeksi &amp; detail
+          Arahkan kursor untuk memutar dari samping ke depan — klik untuk
+          inspeksi &amp; detail warna
         </p>
       </div>
 
-      {/* Interactive Hanging Stage */}
+      {/* Interactive Single-Garment Hanging Stage */}
       <div
         className="relative w-full"
-        style={{ height: isCompact ? '320px' : isTablet ? '410px' : '455px' }}
+        style={{ height: isCompact ? '338px' : isTablet ? '415px' : '466px' }}
       >
         {/* Brushed Chrome Horizontal Rail + Wall Flanges */}
         <div
@@ -146,10 +138,10 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           style={{
             top: isCompact ? '22px' : '24px',
             width: isCompact
-              ? 'min(94vw, 420px)'
+              ? 'min(92vw, 360px)'
               : isTablet
-                ? 'min(90vw, 720px)'
-                : 'min(82vw, 900px)',
+                ? 'min(76vw, 560px)'
+                : 'min(64vw, 680px)',
           }}
         >
           <div className="absolute -bottom-3 left-3 right-3 h-3 rounded-full bg-black/12 blur-[6px]" />
@@ -164,159 +156,127 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           </div>
         </div>
 
-        {/* 4 Colorway Garments Hanging on Walnut Hangers */}
+        {/* Single Centered Hanging Garment */}
         <div className="absolute left-1/2 top-0 h-full" style={{ width: 0 }}>
-          {colorways.map((cw, idx) => {
-            const isActive = idx === safeColorIdx;
-            const xOffset = computeOffsetX(idx) + clusterBias;
-            const distance = Math.abs(idx - safeColorIdx);
-
-            const itemHeight = Math.round(rackHeightPx * product.rackScale);
-            const hitWidth = isActive
-              ? Math.round(frontWidth * 0.84)
-              : Math.round(sideWidth * 0.56);
-
-            const imgSrc = isActive
-              ? rackSide === 'back'
-                ? cw.rackBackImage
-                : cw.rackFrontImage
-              : cw.rackSideImage;
-
-            return (
-              <motion.div
-                key={cw.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`${product.name} ${cw.name}${isActive ? ' — klik untuk inspeksi' : ''}`}
-                aria-pressed={isActive}
-                onMouseEnter={() => {
-                  if (!isCompact && idx !== safeColorIdx) {
-                    setTiltDeg(0);
-                    onSelectColorway(idx);
-                  }
-                }}
-                onMouseMove={(e) => handleGarmentMouseMove(e, isActive)}
-                onMouseLeave={() => {
-                  if (isActive) setTiltDeg(0);
-                }}
-                onClick={() => handleSlotClick(idx)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleSlotClick(idx);
-                  }
-                }}
-                initial={false}
-                animate={{
-                  x: xOffset - hitWidth / 2,
-                  scale: isActive ? 1.02 : 0.96 - distance * 0.01,
-                  rotate: isActive ? tiltDeg : 0,
-                  opacity: isActive ? 1 : 0.94,
-                }}
-                transition={{
-                  x: { type: 'spring', stiffness: 260, damping: 28, mass: 0.9 },
-                  scale: { type: 'spring', stiffness: 280, damping: 26 },
-                  rotate: { type: 'spring', stiffness: 220, damping: 18 },
-                }}
-                style={{
-                  top: `${hangerTopPx}px`,
-                  width: `${hitWidth}px`,
-                  height: `${itemHeight}px`,
-                  zIndex: isActive ? 30 : 20 - distance,
-                  transformOrigin: 'top center',
-                  perspective: 900,
-                }}
-                className="absolute cursor-pointer focus:outline-none group flex justify-center"
-              >
-                <motion.img
-                  key={isActive ? `active-${cw.id}-${rackSide}` : `side-${cw.id}`}
-                  src={imgSrc}
-                  alt={`${product.name} ${cw.name}${
-                    isActive && rackSide === 'back' ? ' (Tampak Belakang)' : ''
-                  }`}
-                  draggable={false}
-                  initial={{ opacity: 0.72, rotateY: isActive ? -14 : 10 }}
-                  animate={{ opacity: 1, rotateY: 0 }}
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full w-auto max-w-none object-contain select-none pointer-events-none"
-                  style={{
-                    filter: isActive
-                      ? 'drop-shadow(10px 24px 20px rgba(0, 0, 0, 0.17))'
-                      : 'drop-shadow(6px 14px 12px rgba(0, 0, 0, 0.12))',
-                  }}
-                />
-              </motion.div>
-            );
-          })}
+          <motion.div
+            role="button"
+            tabIndex={0}
+            aria-label={`${RACK_SHOWCASE.title} (${viewLabel}) — ${
+              isCompact ? 'ketuk untuk ganti sudut' : 'klik untuk inspeksi'
+            }`}
+            onMouseEnter={() => {
+              if (!isCompact) setIsHovered(true);
+            }}
+            onMouseMove={handleGarmentMouseMove}
+            onMouseLeave={() => {
+              setIsHovered(false);
+              setTiltDeg(0);
+            }}
+            onClick={handleGarmentClick}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleGarmentClick();
+              }
+            }}
+            initial={false}
+            animate={{
+              x: -stageHitWidth / 2,
+              scale: isHovered ? 1.02 : 1,
+              rotate: tiltDeg,
+            }}
+            transition={{
+              scale: { type: 'spring', stiffness: 280, damping: 26 },
+              rotate: { type: 'spring', stiffness: 220, damping: 18 },
+            }}
+            style={{
+              top: `${hangerTopPx}px`,
+              width: `${stageHitWidth}px`,
+              height: `${rackHeightPx}px`,
+              zIndex: 30,
+              transformOrigin: 'top center',
+              perspective: 1000,
+            }}
+            className="absolute cursor-pointer focus:outline-none group flex justify-center"
+          >
+            <motion.img
+              key={displayView}
+              src={currentSrc}
+              alt={`${RACK_SHOWCASE.title} (${viewLabel})`}
+              draggable={false}
+              initial={{
+                opacity: 0.72,
+                rotateY: displayView === 'side' ? 18 : -18,
+              }}
+              animate={{ opacity: 1, rotateY: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full w-auto max-w-none object-contain select-none pointer-events-none"
+              style={{
+                filter:
+                  displayView === 'side'
+                    ? 'drop-shadow(8px 20px 16px rgba(0, 0, 0, 0.14))'
+                    : 'drop-shadow(10px 24px 20px rgba(0, 0, 0, 0.17))',
+              }}
+            />
+          </motion.div>
         </div>
       </div>
 
-      {/* Active Colorway Info Tracking Caption */}
-      <div className="relative w-full flex flex-col items-center px-4 mt-1">
-        <motion.div
-          animate={{ x: isCompact ? 0 : clampedCaptionX }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-          className="text-center"
-        >
-          <p className="font-semibold text-[14px] text-[#111111]">
-            {product.name} — {activeColorway.name}
-          </p>
-          <p className="font-mono-spec text-[13px] text-[#444444] mt-0.5">
-            {formatPrice(product.priceIDR, product.priceUSD, currency)}
-          </p>
-        </motion.div>
+      {/* Signature Garment Info */}
+      <div className="relative w-full flex flex-col items-center px-4 mt-1 text-center">
+        <p className="font-semibold text-[14px] text-[#111111]">
+          {RACK_SHOWCASE.title}
+        </p>
+        <p className="text-[12px] text-[#666666] mt-0.5 max-w-md">
+          {RACK_SHOWCASE.subtitle}
+        </p>
+        <p className="font-mono-spec text-[13px] text-[#333333] mt-1">
+          {formatPrice(
+            RACK_SHOWCASE.priceIDR,
+            RACK_SHOWCASE.priceUSD,
+            currency
+          )}
+        </p>
       </div>
 
-      {/* Compact Colorway Pill Selectors */}
+      {/* 3-Angle View Switcher */}
       <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2 z-30">
-        {colorways.map((cw, idx) => {
-          const active = idx === safeColorIdx;
+        {ANGLE_OPTIONS.map((opt) => {
+          const active = displayView === opt.id;
           return (
             <button
-              key={cw.id}
+              key={opt.id}
               type="button"
               onClick={() => {
-                setTiltDeg(0);
-                onSelectColorway(idx);
+                setPinnedView(opt.id);
+                if (opt.id === 'side') setIsHovered(false);
               }}
               aria-pressed={active}
-              className={`min-h-[42px] px-4 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[42px] px-4 rounded-full border text-[12.5px] font-medium transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#111111] text-white border-[#111111]'
                   : 'bg-white text-[#111111] border-[#111111]/25 hover:border-[#111111]'
               }`}
             >
-              <span
-                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                style={{ backgroundColor: cw.hex }}
-              />
-              <span>{cw.shortLabel}</span>
+              {opt.label}
             </button>
           );
         })}
       </div>
 
-      {/* Action Controls: Lihat Belakang / Lihat Depan, Inspeksi & Warna, Rakit di Simulator, Tambah ke tas */}
+      {/* Working Action Controls */}
       <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2.5 z-30">
         <button
           type="button"
-          onClick={onToggleRackSide}
-          className="min-h-[44px] px-6 rounded-full border border-[#111111] bg-white text-[#111111] text-[13px] font-medium hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
-        >
-          {rackSide === 'back' ? 'Lihat depan' : 'Lihat belakang'}
-        </button>
-
-        <button
-          type="button"
           onClick={() => onInspectProduct(activeIndex)}
-          className="min-h-[44px] px-6 rounded-full border border-[#111111]/25 bg-white/80 text-[#111111] text-[13px] font-medium hover:border-[#111111] hover:bg-white transition-colors cursor-pointer"
+          className="min-h-[44px] px-6 rounded-full border border-[#111111] bg-white text-[#111111] text-[13px] font-medium hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
         >
           Inspeksi &amp; warna
         </button>
 
         <button
           type="button"
-          onClick={() => onCustomizeBase(safeColorIdx)}
+          onClick={() => onCustomizeBase(0)}
           className="min-h-[44px] px-6 rounded-full border border-[#111111]/25 bg-white/80 text-[#111111] text-[13px] font-medium hover:border-[#111111] hover:bg-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Layers className="w-3.5 h-3.5" />
@@ -325,7 +285,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
 
         <button
           type="button"
-          onClick={() => onAddActiveToCart(activeIndex)}
+          onClick={onAddRackCrossmix}
           className="min-h-[44px] px-6 rounded-full bg-[#111111] text-white text-[13px] font-medium hover:bg-[#262626] transition-colors cursor-pointer"
         >
           Tambah ke tas

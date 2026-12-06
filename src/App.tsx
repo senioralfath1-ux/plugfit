@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   PRODUCTS,
+  RACK_SHOWCASE,
   type CartItem,
   type Currency,
   type GarmentSize,
@@ -47,7 +48,6 @@ const BASE_COLORWAY_TO_SIM_ID: Record<string, string> = {
 export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('landing');
   const [activeProductIndex, setActiveProductIndex] = useState<number>(0);
-  const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [colorwayIndex, setColorwayIndex] = useState<number>(0);
   const [inspectSide, setInspectSide] = useState<'front' | 'back'>('front');
   const [currency, setCurrency] = useState<Currency>('IDR');
@@ -104,15 +104,17 @@ export function App() {
   }, [orders]);
 
   useEffect(() => {
+    for (const src of [
+      RACK_SHOWCASE.sideImage,
+      RACK_SHOWCASE.frontImage,
+      RACK_SHOWCASE.backImage,
+    ]) {
+      const img = new Image();
+      img.src = src;
+    }
     PRODUCTS.forEach((p) => {
       p.colorways.forEach((cw) => {
-        for (const src of [
-          cw.frontImage,
-          cw.backImage,
-          cw.rackFrontImage,
-          cw.rackBackImage,
-          cw.rackSideImage,
-        ]) {
+        for (const src of [cw.frontImage, cw.backImage]) {
           const img = new Image();
           img.src = src;
         }
@@ -134,7 +136,7 @@ export function App() {
 
   const openInspector = (index: number) => {
     setActiveProductIndex(index);
-    setInspectSide(rackSide);
+    setInspectSide('front');
     setViewMode('inspect');
   };
 
@@ -357,16 +359,9 @@ export function App() {
             <MarqueeBar variant="inline-dark" />
 
             <ClothingRack
-              products={PRODUCTS}
               activeIndex={activeProductIndex}
-              colorwayIndex={colorwayIndex}
-              rackSide={rackSide}
               currency={currency}
               isBlurred={viewMode === 'inspect'}
-              onSelectColorway={(cIdx) => setColorwayIndex(cIdx)}
-              onToggleRackSide={() =>
-                setRackSide((prev) => (prev === 'front' ? 'back' : 'front'))
-              }
               onInspectProduct={openInspector}
               onCustomizeBase={(cIdx) => {
                 const cw = activeProduct.colorways[cIdx] ?? activeProduct.colorways[0];
@@ -381,8 +376,17 @@ export function App() {
                 const simEl = document.getElementById('simulator');
                 if (simEl) simEl.scrollIntoView({ behavior: 'smooth' });
               }}
-              onAddActiveToCart={(idx) =>
-                handleAddToCart(PRODUCTS[idx], colorwayIndex, 'M', 1, false)
+              onAddRackCrossmix={() =>
+                handleAddComboToCart({
+                  key: 'rack-olive-yakuza-M',
+                  name: RACK_SHOWCASE.title,
+                  colorLabel: 'Olive × Black Yakuza',
+                  hex: '#4A5240',
+                  size: 'M',
+                  priceIDR: RACK_SHOWCASE.priceIDR,
+                  priceUSD: RACK_SHOWCASE.priceUSD,
+                  image: RACK_SHOWCASE.frontImage,
+                })
               }
               onSeeAvailability={(idx) => openCheckout(idx, true)}
             />

@@ -1329,8 +1329,8 @@ async function buildWalnutHangerRack(geom) {
     .ensureAlpha()
     .raw()
     .toBuffer();
-  const hookSliceW = 84;
-  const hookExtH = Math.max(targetHookOnlyH + 34, 156); // Connects solidly down behind shoulder crest!
+  const hookSliceW = 120;
+  const hookExtH = Math.max(targetHookOnlyH + 62, 178); // Connects solidly down to y = 198 inside angled side collar!
   const hookCropRaw = await sharp(hookScaledRaw, { raw: { width: targetHangerW, height: targetHookOnlyH, channels: 4 } })
     .extract({ left: Math.round(scaledHookOffsetX - hookSliceW / 2), top: 0, width: hookSliceW, height: targetHookOnlyH })
     .ensureAlpha()
@@ -1353,121 +1353,161 @@ async function buildWalnutHangerRack(geom) {
     .png()
     .toBuffer();
 
-  // Base Tee crop from shifted canvas (neckTopY ~ 244, hemBottomY ~ 1044) positioned cleanly so walnut wood arch peeks out!
+  // --- 1. Single Signature Rack Front & Back: Olive Base + Black Yakuza Half-Sleeves on Dark Walnut Hanger ---
   const cropLeft = 58;
-  const cropW = W - 116; // 784 encloses 760px tee cleanly
+  const cropW = W - 116; // 784 encloses 760px tee + sleeves cleanly
   const cropTop = Math.max(0, geom.neckTopY - 6);
-  const teeH = 1046 - cropTop;
   const teeTargetY = Math.round(hangerTop + targetHangerH * 0.50);
-  const teeScale = Math.min((1110 - teeTargetY) / teeH, 860 / cropW);
-  const finalTeeH = Math.round(teeH * teeScale);
-  const finalTeeW = Math.round(cropW * teeScale);
-  const finalTeeLeft = Math.round(450 - (geom.neckCx - cropLeft) * teeScale);
 
-  const colorways = ['olive', 'black', 'cream', 'charcoal'];
-  for (const c of colorways) {
-    for (const side of ['front', 'back']) {
-      const teeCrop = await sharp(path.join(GARMENTS_DIR, `base-${c}-${side}.png`))
-        .extract({ left: cropLeft, top: cropTop, width: cropW, height: teeH })
-        .resize(finalTeeW, finalTeeH, { kernel: sharp.kernel.lanczos3 })
-        .png()
-        .toBuffer();
+  const yakuzaSleeveFlipped = await sharp(path.join(MOD_DIR, 'sleeve-yakuza.png')).flop().png().toBuffer();
 
-      const rackBuf = await sharp({
-        create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-      })
-        .composite([
-          { input: hangerPng, left: hangerLeft, top: hangerTop },
-          { input: teeCrop, left: finalTeeLeft, top: teeTargetY },
-        ])
-        .ensureAlpha()
-        .raw()
-        .toBuffer();
-      const rackArr = new Uint8ClampedArray(rackBuf.buffer, rackBuf.byteOffset, rackBuf.byteLength);
-
-      // Erase any slight dark tee inner-back collar edge sticking ABOVE walnut hanger on back view if needed
-      // Wait: composite order puts tee ABOVE wood — on Front view, tee crewneck rib should cover LOWER wood shoulders naturally
-      // and leave the central wooden triangle VISIBLE inside the open crewneck! Wait: let's check whether teeFront has
-      // solid alpha inside the crewneck or transparent! In crossmix-olive-yakuza.jpg, inside the crewneck hole IS tee inner back panel
-      // so the wooden hanger behind teeFront gets occluded inside the collar unless we expose the wood arch ABOVE front neck scoop!
-      // Expose central walnut arch neatly ABOVE tee's front crewneck inner lip while tee back panel remains behind wood!
-      if (side === 'front') {
-        const hangerLayerBuf = await sharp({
-          create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-        })
-          .composite([{ input: hangerPng, left: hangerLeft, top: hangerTop }])
-          .ensureAlpha()
-          .raw()
-          .toBuffer();
-        const hArr = new Uint8ClampedArray(hangerLayerBuf.buffer, hangerLayerBuf.byteOffset, hangerLayerBuf.byteLength);
-        const frontInnerLipY = (x) => {
-          const dx = (x - 450) / 108;
-          return teeTargetY + 12 + 52 * (1 - dx * dx);
-        };
-        for (let y = hangerTop; y < teeTargetY + 75; y++) {
-          for (let x = 342; x <= 558; x++) {
-            const i = (y * W + x) * 4;
-            if (hArr[i + 3] > 30 && y < frontInnerLipY(x)) {
-              const a = hArr[i + 3] / 255;
-              rackArr[i] = clamp(mix(rackArr[i], hArr[i], a));
-              rackArr[i + 1] = clamp(mix(rackArr[i + 1], hArr[i + 1], a));
-              rackArr[i + 2] = clamp(mix(rackArr[i + 2], hArr[i + 2], a));
-              rackArr[i + 3] = Math.max(rackArr[i + 3], hArr[i + 3]);
-            }
-          }
-        }
-      }
-      await savePng(rackArr, W, H, path.join(GARMENTS_DIR, `rack-${c}-${side}.png`));
-    }
-
-    // Generate genuine draped oversized tee 3D Side Profile from base-{c}-back outer left half (480x1200)
-    const backCropTop = Math.max(0, geom.neckTopY + 10);
-    const backCropH = 1046 - backCropTop;
-    const sideW = 196;
-    const sH = 958;
-    const bodyCrop = await sharp(path.join(GARMENTS_DIR, `base-${c}-back.png`))
-      .extract({ left: 64, top: backCropTop, width: 386, height: backCropH })
-      .resize(sideW, sH, { fit: 'fill', kernel: sharp.kernel.lanczos3 })
+  for (const side of ['front', 'back']) {
+    const sleeveInput = side === 'front' ? path.join(MOD_DIR, 'sleeve-yakuza.png') : yakuzaSleeveFlipped;
+    const baseInput = path.join(GARMENTS_DIR, `base-olive-${side}.png`);
+    const comboRawBuf = await sharp({
+      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .composite([
+        { input: sleeveInput, left: 0, top: 0 },
+        { input: baseInput, left: 0, top: 0 },
+      ])
       .ensureAlpha()
       .raw()
       .toBuffer();
-    const bArr = new Uint8ClampedArray(bodyCrop.buffer, bodyCrop.byteOffset, bodyCrop.byteLength);
-    for (let y = 0; y < sH; y++) {
-      const yn = y / sH;
-      const uRightLimit = 0.80 + 0.14 * Math.sin(Math.pow(clampFloat(yn, 0, 1), 0.35) * Math.PI * 0.78);
-      // Soft top shoulder crest curve right under silver hook stem
-      const crestYMin = (xFrac) => (xFrac > 0.72 ? 0.012 * Math.pow((xFrac - 0.72) / 0.14, 2) : 0);
-      for (let x = 0; x < sideW; x++) {
-        const i = (y * sideW + x) * 4;
-        if (bArr[i + 3] === 0) continue;
-        const u = x / sideW;
-        if (yn < crestYMin(u)) {
-          bArr[i + 3] = 0;
-          continue;
-        }
-        const cyl = 0.74 + 0.28 * Math.sin(u * Math.PI * 0.85 + 0.12) - 0.08 * u;
-        const rClip = 1 - smoothstep(uRightLimit - 0.03, uRightLimit, u); // Crisp 5px cloth-edge feather (zero wide blur!)
-        const rShad = 1 - 0.28 * smoothstep(uRightLimit * 0.62, uRightLimit, u);
-        bArr[i] = clamp(bArr[i] * cyl * rShad);
-        bArr[i + 1] = clamp(bArr[i + 1] * cyl * rShad);
-        bArr[i + 2] = clamp(bArr[i + 2] * cyl * rShad);
-        bArr[i + 3] = clamp(bArr[i + 3] * rClip);
-      }
-    }
-    const bodySidePng = await sharp(Buffer.from(bArr), { raw: { width: sideW, height: sH, channels: 4 } }).png().toBuffer();
 
-    await sharp({
-      create: { width: SW, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    // Measure full bottom extent including Yakuza half-sleeve cuffs so nothing gets cropped
+    let comboMaxY = 1046;
+    for (let y = H - 1; y >= 980; y--) {
+      let found = false;
+      for (let x = cropLeft; x < cropLeft + cropW; x++) {
+        if (comboRawBuf[(y * W + x) * 4 + 3] > 20) {
+          comboMaxY = y;
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+    const comboH = Math.min(H - cropTop, comboMaxY - cropTop + 4);
+    const teeScale = Math.min((1108 - teeTargetY) / comboH, 860 / cropW);
+    const finalTeeH = Math.round(comboH * teeScale);
+    const finalTeeW = Math.round(cropW * teeScale);
+    const finalTeeLeft = Math.round(450 - (geom.neckCx - cropLeft) * teeScale);
+
+    const teeCrop = await sharp(comboRawBuf, { raw: { width: W, height: H, channels: 4 } })
+      .extract({ left: cropLeft, top: cropTop, width: cropW, height: comboH })
+      .resize(finalTeeW, finalTeeH, { kernel: sharp.kernel.lanczos3 })
+      .png()
+      .toBuffer();
+
+    const rackBuf = await sharp({
+      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
     })
       .composite([
-        { input: hookWireBuf, left: Math.round(SW / 2 - hookSliceW / 2), top: hangerTop },
-        { input: bodySidePng, left: Math.round(SW / 2 - 148), top: 150 },
+        { input: hangerPng, left: hangerLeft, top: hangerTop },
+        { input: teeCrop, left: finalTeeLeft, top: teeTargetY },
       ])
-      .png({ compressionLevel: 9 })
-      .toFile(path.join(GARMENTS_DIR, `rack-${c}-side.png`));
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    const rackArr = new Uint8ClampedArray(rackBuf.buffer, rackBuf.byteOffset, rackBuf.byteLength);
+
+    if (side === 'front') {
+      const hangerLayerBuf = await sharp({
+        create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+      })
+        .composite([{ input: hangerPng, left: hangerLeft, top: hangerTop }])
+        .ensureAlpha()
+        .raw()
+        .toBuffer();
+      const hArr = new Uint8ClampedArray(hangerLayerBuf.buffer, hangerLayerBuf.byteOffset, hangerLayerBuf.byteLength);
+      const frontInnerLipY = (x) => {
+        const dx = (x - 450) / 108;
+        return teeTargetY + 12 + 52 * (1 - dx * dx);
+      };
+      for (let y = hangerTop; y < teeTargetY + 75; y++) {
+        for (let x = 342; x <= 558; x++) {
+          const i = (y * W + x) * 4;
+          if (hArr[i + 3] > 30 && y < frontInnerLipY(x)) {
+            const a = hArr[i + 3] / 255;
+            rackArr[i] = clamp(mix(rackArr[i], hArr[i], a));
+            rackArr[i + 1] = clamp(mix(rackArr[i + 1], hArr[i + 1], a));
+            rackArr[i + 2] = clamp(mix(rackArr[i + 2], hArr[i + 2], a));
+            rackArr[i + 3] = Math.max(rackArr[i + 3], hArr[i + 3]);
+          }
+        }
+      }
+    }
+    await savePng(rackArr, W, H, path.join(GARMENTS_DIR, `rack-olive-yakuza-${side}.png`));
   }
 
-  console.log('✓ Step 1D: Real Dark-Walnut Hanger Rack Front/Back/Side renders ready for #rak');
+  // --- 2. Single Signature Rack True Side View (900x1200) from user's exact uploaded studio side photo! ---
+  {
+    const { rgba: sRaw, w: sw, h: sh } = await loadRaw(path.join(REF_DIR, 'crossmix-olive-yakuza-side.jpg'));
+    matteStudioSoft(sRaw, sw, sh, {
+      bgRgb: [232, 232, 232],
+      distThresh: 15,
+      maxWarmDiff: 4,
+      maxSat: 10,
+      featherSpread: 16,
+      minIslandPx: 5000,
+    });
+    // Un-premultiply light studio grey [232,232,232] from semi-transparent edge pixels & smooth 1px contour bumps
+    for (let i = 0; i < sRaw.length; i += 4) {
+      const a = sRaw[i + 3];
+      if (a > 0 && a < 245) {
+        const af = a / 255;
+        sRaw[i] = clamp((sRaw[i] - 232 * (1 - af)) / Math.max(0.28, af));
+        sRaw[i + 1] = clamp((sRaw[i + 1] - 232 * (1 - af)) / Math.max(0.28, af));
+        sRaw[i + 2] = clamp((sRaw[i + 2] - 232 * (1 - af)) / Math.max(0.28, af));
+        sRaw[i + 3] = clamp((a - 14) * 1.06);
+      }
+    }
+    const sAlphaCopy = new Uint8ClampedArray(sw * sh);
+    for (let k = 0; k < sw * sh; k++) sAlphaCopy[k] = sRaw[k * 4 + 3];
+    for (let y = 2; y < sh - 2; y++) {
+      for (let x = 2; x < sw - 2; x++) {
+        const k = y * sw + x;
+        let sum = 0, minA = 255, maxA = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const a = sAlphaCopy[(y + dy) * sw + (x + dx)];
+            sum += a;
+            if (a < minA) minA = a;
+            if (a > maxA) maxA = a;
+          }
+        }
+        if (minA < maxA) {
+          sRaw[k * 4 + 3] = clamp((sAlphaCopy[k] * 2 + sum) / 11);
+        }
+      }
+    }
+
+    const sExtract = { left: 215, top: 112, width: 396, height: 806 };
+    const targetSideH = 984; // Matches rack-olive-yakuza-front/back exact hanging height!
+    const targetSideW = Math.round(sExtract.width * (targetSideH / sExtract.height)); // 483
+    const sideGarmentPng = await sharp(Buffer.from(sRaw), { raw: { width: sw, height: sh, channels: 4 } })
+      .extract(sExtract)
+      .resize(targetSideW, targetSideH, { kernel: sharp.kernel.lanczos3 })
+      .png()
+      .toBuffer();
+
+    // Align collar hole midpoint x_raw = 425 cleanly onto x_canvas = 450 right beneath the silver hook stem
+    const sideLeft = Math.round(450 - (425 - sExtract.left) * (targetSideH / sExtract.height));
+    const sideTop = 133; // Garment top collar lands at y ~ 148, bottom hem lands at y ~ 1102!
+
+    await sharp({
+      create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .composite([
+        { input: hookWireBuf, left: Math.round(450 - hookSliceW / 2), top: hangerTop },
+        { input: sideGarmentPng, left: sideLeft, top: sideTop },
+      ])
+      .png({ compressionLevel: 9 })
+      .toFile(path.join(GARMENTS_DIR, 'rack-olive-yakuza-side.png'));
+  }
+
+  console.log('✓ Step 1D: Single Olive × Yakuza Hanger Rack (Side/Front/Back) ready for #rak');
 }
 
 /**
@@ -1502,12 +1542,12 @@ async function buildQCSheet() {
 
   const rows = [
     [
-      { label: 'rack-olive-front', buf: await makeTile('garments', 'rack-olive-front.png') },
-      { label: 'rack-black-front', buf: await makeTile('garments', 'rack-black-front.png') },
-      { label: 'rack-cream-front', buf: await makeTile('garments', 'rack-cream-front.png') },
-      { label: 'rack-charcoal-front', buf: await makeTile('garments', 'rack-charcoal-front.png') },
-      { label: 'rack-olive-side', buf: await makeTile('garments', 'rack-olive-side.png', true) },
-      { label: 'rack-cream-side', buf: await makeTile('garments', 'rack-cream-side.png', true) },
+      { label: 'rack-olive-yakuza-side', buf: await makeTile('garments', 'rack-olive-yakuza-side.png') },
+      { label: 'rack-olive-yakuza-front', buf: await makeTile('garments', 'rack-olive-yakuza-front.png') },
+      { label: 'rack-olive-yakuza-back', buf: await makeTile('garments', 'rack-olive-yakuza-back.png') },
+      { label: 'base-olive-front', buf: await makeTile('garments', 'base-olive-front.png') },
+      { label: 'base-cream-front', buf: await makeTile('garments', 'base-cream-front.png') },
+      { label: 'base-charcoal-front', buf: await makeTile('garments', 'base-charcoal-front.png') },
     ],
     [
       { label: 'plain-cream-card', buf: await makeTile('modular', 'sleeve-plain-cream-card.png') },
@@ -1603,10 +1643,9 @@ async function buildQCSheet() {
     .toBuffer();
 
   const sideH = 384;
-  const sideThumbW = Math.round(sideH * 0.4); // 154
-  const frontThumbW = Math.round(sideH * 0.75); // 288
-  const mkRackImg = async (file, w) =>
-    sharp(path.join(GARMENTS_DIR, file)).resize(w, sideH, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const rackThumbW = Math.round(sideH * 0.75); // 288
+  const mkRackImg = async (file) =>
+    sharp(path.join(GARMENTS_DIR, file)).resize(rackThumbW, sideH, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   const p4Bg = Buffer.from(
     `<svg width="${pW}" height="${pH}" xmlns="http://www.w3.org/2000/svg">
       <rect width="100%" height="100%" fill="#EDEDEB"/>
@@ -1616,10 +1655,8 @@ async function buildQCSheet() {
   );
   const p4 = await sharp(p4Bg)
     .composite([
-      { input: await mkRackImg('rack-olive-side.png', sideThumbW), left: -12, top: 10 },
-      { input: await mkRackImg('rack-black-side.png', sideThumbW), left: 62, top: 10 },
-      { input: await mkRackImg('rack-cream-side.png', sideThumbW), left: 136, top: 10 },
-      { input: await mkRackImg('rack-charcoal-front.png', frontThumbW), left: 200, top: 10 },
+      { input: await mkRackImg('rack-olive-yakuza-side.png'), left: -56, top: 10 },
+      { input: await mkRackImg('rack-olive-yakuza-front.png'), left: 170, top: 10 },
     ])
     .png()
     .toBuffer();
@@ -1631,7 +1668,7 @@ async function buildQCSheet() {
     { label: '1. Olive + Hood Cream (Centered & Asymmetric Check)', buf: p1, x: cGap, y: cGap },
     { label: '2. Olive + Polos Hitam Right Cuff (No Vertical Cut/Teeth)', buf: p2, x: cGap * 2 + pW, y: cGap },
     { label: '3. Charcoal + Kerah Cream (Snug Height, Zero Pale Fringe)', buf: p3, x: cGap, y: cGap * 2 + pH + cLab },
-    { label: '4. Chrome Rail Draped Side Tees + Charcoal Front', buf: p4, x: cGap * 2 + pW, y: cGap * 2 + pH + cLab },
+    { label: '4. Chrome Rail Single Olive x Yakuza (Side + Front)', buf: p4, x: cGap * 2 + pW, y: cGap * 2 + pH + cLab },
   ];
   const cTexts = closePanels.map(
     (p) => `<text x="${p.x + pW / 2}" y="${p.y + pH + 24}" font-family="monospace" font-size="13" fill="#B6F56B" text-anchor="middle">${p.label.replace(/&/g, '&amp;')}</text>`
