@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Layers } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import {
   RACK_SHOWCASES,
   formatPrice,
@@ -15,7 +15,6 @@ interface ClothingRackProps {
   onInspectProduct: (index: number, colorwayIdx?: number) => void;
   onCustomizeRackItem: (item: RackShowcaseItem) => void;
   onAddRackItem: (item: RackShowcaseItem) => void;
-  onSeeAvailability: (index: number, colorwayIdx?: number) => void;
 }
 
 /**
@@ -30,7 +29,6 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
   onInspectProduct,
   onCustomizeRackItem,
   onAddRackItem,
-  onSeeAvailability,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [stageWidth, setStageWidth] = useState<number>(1280);
@@ -57,11 +55,11 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
   const isTablet = stageWidth >= 640 && stageWidth < 1024;
 
   // Identical 900x1200 hook & hem geometry across all 5 outfits so hooks stay locked on chrome rail
-  const rackHeightPx = isCompact ? 256 : isTablet ? 340 : 398;
+  const rackHeightPx = isCompact ? 240 : isTablet ? 360 : 432;
   const frontHitWidth = Math.round(rackHeightPx * 0.72);
   const sideHitWidth = Math.round(rackHeightPx * 0.42);
-  const activeClearance = isCompact ? 110 : isTablet ? 168 : 210;
-  const sideStep = isCompact ? 42 : isTablet ? 76 : 104;
+  const activeClearance = isCompact ? 96 : isTablet ? 178 : 224;
+  const sideStep = isCompact ? 38 : isTablet ? 80 : 110;
   const hangerTopPx = isCompact ? 10 : 9;
 
   const computeOffsetX = (idx: number): number => {
@@ -120,23 +118,19 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
       }`}
     >
       {/* Section Heading */}
-      <div className="px-5 text-center mb-6 md:mb-8">
-        <p className="font-mono-spec text-[11px] font-semibold tracking-[0.16em] uppercase text-[#555555]">
-          3D GHOST MANNEQUIN · ARCHIVE 01 CURATED RACK
-        </p>
-        <h2 className="mt-1 font-display font-extrabold text-[28px] md:text-[34px] tracking-[-0.02em] text-[#111111] uppercase">
+      <div className="px-5 text-center mb-5 md:mb-7">
+        <h2 className="font-display font-extrabold text-[28px] md:text-[34px] tracking-[-0.02em] text-[#111111] uppercase">
           Rak Kombinasi Modular
         </h2>
-        <p className="mt-1.5 text-[13px] text-[#555555]">
-          Arahkan kursor atau ketuk salah satu dari 5 kombinasi baju, hood &amp;
-          sleeve di rak gantungan — klik item aktif untuk inspeksi
+        <p className="mt-1 text-[13px] text-[#555555]">
+          Arahkan kursor atau ketuk baju — klik item tengah untuk inspeksi
         </p>
       </div>
 
       {/* Interactive 5-Garment Hanging Stage */}
       <div
         className="relative w-full"
-        style={{ height: isCompact ? '312px' : isTablet ? '404px' : '458px' }}
+        style={{ height: isCompact ? '294px' : isTablet ? '424px' : '492px' }}
       >
         {/* Brushed Chrome Horizontal Rail + Wall Flanges */}
         <div
@@ -261,17 +255,18 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           <p className="font-semibold text-[14px] text-[#111111]">
             {activeItem.title}
           </p>
-          <p className="text-[12px] text-[#666666] mt-0.5 max-w-lg">
-            {activeItem.subtitle}
-          </p>
-          <p className="font-mono-spec text-[13px] text-[#333333] mt-1">
+          <p className="font-mono-spec text-[13px] text-[#333333] mt-0.5">
             {formatPrice(activeItem.priceIDR, activeItem.priceUSD, currency)}
           </p>
         </motion.div>
       </div>
 
-      {/* 5 Curated Combination Selector Pills */}
-      <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2 z-30 max-w-4xl">
+      {/* Minimalist 5-Dot Pager */}
+      <div
+        className="mt-3 px-4 flex items-center justify-center gap-2 z-30"
+        role="group"
+        aria-label="Pilih kombinasi pada rak"
+      >
         {items.map((item, idx) => {
           const active = idx === safeRackIdx;
           return (
@@ -282,73 +277,62 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                 setTiltDeg(0);
                 setActiveRackIndex(idx);
               }}
+              aria-label={`Pilih ${item.shortLabel}`}
               aria-pressed={active}
-              className={`min-h-[40px] px-3.5 rounded-full border text-[12px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#111111] text-white border-[#111111]'
-                  : 'bg-white text-[#111111] border-[#111111]/25 hover:border-[#111111]'
-              }`}
+              className="min-h-[28px] px-1 flex items-center justify-center cursor-pointer group"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
-                style={{ backgroundColor: item.hex }}
+                className={`block h-1.5 rounded-full transition-all duration-200 ${
+                  active
+                    ? 'w-6 bg-[#111111]'
+                    : 'w-1.5 bg-[#111111]/25 group-hover:bg-[#111111]/55'
+                }`}
               />
-              <span>{item.shortLabel}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Action Controls */}
-      <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2.5 z-30">
+      {/* Single Compact Action Row */}
+      <div className="mt-3 px-3 sm:px-4 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 z-30">
         <button
           type="button"
           onClick={() =>
             setRackSide((prev) => (prev === 'front' ? 'back' : 'front'))
           }
-          className="min-h-[44px] px-6 rounded-full border border-[#111111] bg-white text-[#111111] text-[13px] font-medium hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+          className="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-5 rounded-full border border-[#111111]/25 bg-white/80 text-[#111111] text-[12px] sm:text-[13px] font-medium hover:border-[#111111] hover:bg-white transition-colors cursor-pointer"
         >
-          {rackSide === 'back' ? 'Lihat depan' : 'Lihat belakang'}
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            onInspectProduct(activeIndex, activeItem.productColorwayIndex)
-          }
-          className="min-h-[44px] px-6 rounded-full border border-[#111111]/25 bg-white/80 text-[#111111] text-[13px] font-medium hover:border-[#111111] hover:bg-white transition-colors cursor-pointer"
-        >
-          Inspeksi &amp; warna
+          {rackSide === 'back' ? (
+            <>
+              <span className="sm:hidden">Depan</span>
+              <span className="hidden sm:inline">Lihat depan</span>
+            </>
+          ) : (
+            <>
+              <span className="sm:hidden">Belakang</span>
+              <span className="hidden sm:inline">Lihat belakang</span>
+            </>
+          )}
         </button>
 
         <button
           type="button"
           onClick={() => onCustomizeRackItem(activeItem)}
-          className="min-h-[44px] px-6 rounded-full border border-[#111111]/25 bg-white/80 text-[#111111] text-[13px] font-medium hover:border-[#111111] hover:bg-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="min-h-[40px] sm:min-h-[42px] px-3.5 sm:px-5 rounded-full border border-[#111111] bg-white text-[#111111] text-[12px] sm:text-[13px] font-medium hover:bg-[#111111] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Layers className="w-3.5 h-3.5" />
-          <span>Rakit di Simulator</span>
+          <span className="sm:hidden">Simulator</span>
+          <span className="hidden sm:inline">Rakit di Simulator</span>
         </button>
 
         <button
           type="button"
           onClick={() => onAddRackItem(activeItem)}
-          className="min-h-[44px] px-6 rounded-full bg-[#111111] text-white text-[13px] font-medium hover:bg-[#262626] transition-colors cursor-pointer"
+          className="min-h-[40px] sm:min-h-[42px] px-4 sm:px-6 rounded-full bg-[#111111] text-white text-[12px] sm:text-[13px] font-medium hover:bg-[#262626] transition-colors cursor-pointer"
         >
           Tambah ke tas
         </button>
       </div>
-
-      <button
-        type="button"
-        onClick={() =>
-          onSeeAvailability(activeIndex, activeItem.productColorwayIndex)
-        }
-        className="mt-3.5 inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#111111]/70 hover:text-[#111111] border-b border-transparent hover:border-[#111111] pb-0.5 transition-all cursor-pointer"
-      >
-        <span>LIHAT KETERSEDIAAN</span>
-        <ArrowUpRight className="w-3.5 h-3.5" />
-      </button>
     </motion.section>
   );
 };

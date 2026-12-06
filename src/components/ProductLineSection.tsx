@@ -33,8 +33,7 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
             Lini Produk
           </h2>
           <p className="mt-1 text-[13px] text-[#555555]">
-            Komponen modular PlugFit Archive 01 — Base Tee 300 GSM polos,
-            setengah lengan (Half-Sleeve), serta Hood &amp; Kerah lepas-pasang
+            Komponen modular Base Tee 300 GSM, Half-Sleeve, Hood &amp; Kerah
           </p>
         </div>
 
@@ -81,14 +80,9 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
             </div>
 
             <div className="flex items-start justify-between gap-3 text-[14px]">
-              <div>
-                <h3 className="font-semibold text-[#111111] leading-snug">
-                  {item.name}
-                </h3>
-                <p className="text-[11.5px] text-[#666666] mt-0.5">
-                  {item.subtitle}
-                </p>
-              </div>
+              <h3 className="font-semibold text-[#111111] leading-snug">
+                {item.name}
+              </h3>
               <span className="font-mono-spec font-semibold text-[#111111] shrink-0">
                 {formatPrice(item.priceIDR, item.priceUSD, currency)}
               </span>

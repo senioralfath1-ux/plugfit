@@ -379,10 +379,6 @@ export function App() {
                   image: item.frontImage,
                 })
               }
-              onSeeAvailability={(idx, cwIdx) => {
-                if (typeof cwIdx === 'number') setColorwayIndex(cwIdx);
-                openCheckout(idx, true);
-              }}
             />
 
             <ProductLineSection currency={currency} />

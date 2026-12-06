@@ -39,12 +39,12 @@ export const MarqueeBar: React.FC<MarqueeBarProps> = ({
 
   return (
     <div
-      className="w-full bg-[#111111] text-white py-3.5 overflow-hidden flex items-center select-none border-y border-black"
+      className="w-full bg-[#111111] text-white py-2.5 overflow-hidden flex items-center select-none border-y border-black"
       role="marquee"
       aria-label="Limited offer. Plug in, never out."
     >
       <div className="animate-plugfit-marquee flex items-center whitespace-nowrap">
-        <span className="font-display font-extrabold text-sm sm:text-base md:text-lg tracking-[0.09em] uppercase pr-2">
+        <span className="font-display font-extrabold text-xs sm:text-sm tracking-[0.09em] uppercase pr-2">
           {repeatedDark.split('✦').map((chunk, idx, arr) => (
             <React.Fragment key={idx}>
               {chunk}
@@ -56,7 +56,7 @@ export const MarqueeBar: React.FC<MarqueeBarProps> = ({
         </span>
         <span
           aria-hidden="true"
-          className="font-display font-extrabold text-sm sm:text-base md:text-lg tracking-[0.09em] uppercase pr-2"
+          className="font-display font-extrabold text-xs sm:text-sm tracking-[0.09em] uppercase pr-2"
         >
           {repeatedDark.split('✦').map((chunk, idx, arr) => (
             <React.Fragment key={idx}>

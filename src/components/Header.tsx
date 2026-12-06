@@ -53,16 +53,6 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {menuOpen ? 'TUTUP' : 'MENU'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMenuOpen(false);
-              onOpenAbout();
-            }}
-            className="hidden md:inline-block text-[11px] font-semibold tracking-[0.14em] uppercase text-[#111111]/65 hover:text-[#111111] transition-colors cursor-pointer py-2"
-          >
-            ABOUT
-          </button>
         </div>
 
         {/* Center: PlugFit Graffiti Wordmark */}
@@ -136,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => navigateToSection('rak')}
                 className="py-1.5 hover:text-[#4E9F00] transition-colors cursor-pointer"
               >
-                SHOWCASE BASE
+                RAK MODULAR
               </button>
               <button
                 type="button"

@@ -417,26 +417,28 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
                 {formatPrice(activeBase.priceIDR, activeBase.priceUSD, currency)}
               </span>
             </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[#444444]">{activeSleeve.name}</span>
-              <span className="font-mono-spec font-medium">
-                {formatPrice(
-                  activeSleeve.priceIDR,
-                  activeSleeve.priceUSD,
-                  currency
-                )}
-              </span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-[#444444]">
-                {activeHead.id !== 'none' && activeHeadColor
-                  ? `${activeHead.name} ${activeHeadColor.name}`
-                  : 'Tanpa Head'}
-              </span>
-              <span className="font-mono-spec font-medium">
-                {formatPrice(activeHead.priceIDR, activeHead.priceUSD, currency)}
-              </span>
-            </div>
+            {activeSleeve.id !== 'none' && (
+              <div className="flex justify-between gap-3">
+                <span className="text-[#444444]">{activeSleeve.name}</span>
+                <span className="font-mono-spec font-medium">
+                  {formatPrice(
+                    activeSleeve.priceIDR,
+                    activeSleeve.priceUSD,
+                    currency
+                  )}
+                </span>
+              </div>
+            )}
+            {activeHead.id !== 'none' && activeHeadColor && (
+              <div className="flex justify-between gap-3">
+                <span className="text-[#444444]">
+                  {`${activeHead.name} ${activeHeadColor.name}`}
+                </span>
+                <span className="font-mono-spec font-medium">
+                  {formatPrice(activeHead.priceIDR, activeHead.priceUSD, currency)}
+                </span>
+              </div>
+            )}
             <div className="pt-2 border-t border-[#111111]/15 flex justify-between items-baseline text-[24px] font-display font-extrabold">
               <span>Total</span>
               <span className="font-mono-spec">

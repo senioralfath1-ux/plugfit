@@ -12,6 +12,8 @@ export interface HeroSlide {
   subtitle: string;
   image: string;
   imageAlt: string;
+  secondaryImage?: string;
+  secondaryImageAlt?: string;
   bgTone: string;
   priceIDR: number;
   priceUSD: number;
@@ -87,7 +89,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'PLUG IN.',
     subtitle: 'Modular Base Olive + Half-Sleeve Black Yakuza',
     image: heroImg('hero-1.jpg'),
-    imageAlt: 'Model memakai PlugFit Modular Base Tee dengan half-sleeve lepas-pasang',
+    imageAlt: 'Model memakai PlugFit Modular Base Tee dengan kerah dan sleeve lepas-pasang',
+    secondaryImage: heroImg('hero-2.jpg'),
+    secondaryImageAlt: 'Model memakai PlugFit layered streetwear tee dengan modul sleeve cream',
     bgTone: '#E8E8E5',
     priceIDR: 660000,
     priceUSD: 43,
@@ -104,7 +108,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'LAYERED.',
     subtitle: 'Modular Base Olive + Sleeve Flame + Hood Cream',
     image: heroImg('hero-2.jpg'),
-    imageAlt: 'Model memakai PlugFit layered streetwear tee dengan modul Cream Flame',
+    imageAlt: 'Model memakai PlugFit layered streetwear tee dengan modul sleeve cream',
+    secondaryImage: heroImg('hero-3.jpg'),
+    secondaryImageAlt: 'Model studio memakai koleksi PlugFit layered graphic streetwear',
     bgTone: '#DEDEDB',
     priceIDR: 825000,
     priceUSD: 54,
@@ -121,7 +127,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'ARCHIVE 01',
     subtitle: 'Modular Base Hitam + Polos Cream + Kerah Cream',
     image: heroImg('hero-3.jpg'),
-    imageAlt: 'Model studio memakai koleksi PlugFit Archive 01 dengan kerah lepas-pasang',
+    imageAlt: 'Model studio memakai koleksi PlugFit Archive 01 layered streetwear',
+    secondaryImage: heroImg('hero-1.jpg'),
+    secondaryImageAlt: 'Model memakai PlugFit Modular Base Tee dengan kerah dan sleeve lepas-pasang',
     bgTone: '#EAEAE7',
     priceIDR: 755000,
     priceUSD: 49,
