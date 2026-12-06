@@ -19,9 +19,9 @@ interface ClothingRackProps {
 }
 
 /**
- * Interactive brushed-chrome studio hanger rail showcasing the 2 signature
- * PlugFit Cross-Mix pieces (Olive × Yakuza & Cream × Flame) with smooth spring
- * sliding, true 3D side-profile hanging views, and front/back inspection flip.
+ * Interactive brushed-chrome studio hanger rail showcasing 5 curated PlugFit
+ * Modular combinations (Base + Sleeve + Hood mixes) with smooth spring sliding,
+ * true 3D side-profile hanging views, and front/back inspection flip.
  */
 export const ClothingRack: React.FC<ClothingRackProps> = ({
   activeIndex,
@@ -34,7 +34,8 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [stageWidth, setStageWidth] = useState<number>(1280);
-  const [activeRackIndex, setActiveRackIndex] = useState<number>(0);
+  // Start on middle item (#2: Black × Hood Cream) for symmetrical 2-left / 1-center / 2-right layout
+  const [activeRackIndex, setActiveRackIndex] = useState<number>(2);
   const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [tiltDeg, setTiltDeg] = useState<number>(0);
 
@@ -55,27 +56,33 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
   const isCompact = stageWidth < 640;
   const isTablet = stageWidth >= 640 && stageWidth < 1024;
 
-  // Identical 900x1200 geometry across side, front, and back so hooks stay locked on chrome rail
-  const rackHeightPx = isCompact ? 268 : isTablet ? 348 : 398;
+  // Identical 900x1200 hook & hem geometry across all 5 outfits so hooks stay locked on chrome rail
+  const rackHeightPx = isCompact ? 256 : isTablet ? 340 : 398;
   const frontHitWidth = Math.round(rackHeightPx * 0.72);
-  const sideHitWidth = Math.round(rackHeightPx * 0.44);
-  const activeClearance = isCompact ? 132 : isTablet ? 186 : 228;
+  const sideHitWidth = Math.round(rackHeightPx * 0.42);
+  const activeClearance = isCompact ? 110 : isTablet ? 168 : 210;
+  const sideStep = isCompact ? 42 : isTablet ? 76 : 104;
   const hangerTopPx = isCompact ? 10 : 9;
 
   const computeOffsetX = (idx: number): number => {
     const diff = idx - safeRackIdx;
     if (diff === 0) return 0;
-    return diff > 0 ? activeClearance : -activeClearance;
+    const sign = diff > 0 ? 1 : -1;
+    const steps = Math.abs(diff);
+    return sign * (activeClearance + (steps - 1) * sideStep);
   };
 
   const leftSpan = computeOffsetX(0);
   const rightSpan = computeOffsetX(items.length - 1);
-  const clusterBias = -(leftSpan + rightSpan) / 2;
+  const idealCenterShift = -(leftSpan + rightSpan) / 2;
+  const clusterBias = isCompact
+    ? idealCenterShift
+    : Math.max(-90, Math.min(90, idealCenterShift * 0.55));
 
   const activeX = computeOffsetX(safeRackIdx) + clusterBias;
   const clampedCaptionX = Math.max(
-    -(stageWidth * 0.24),
-    Math.min(stageWidth * 0.24, activeX)
+    -(stageWidth * 0.25),
+    Math.min(stageWidth * 0.25, activeX)
   );
 
   const handleGarmentMouseMove = (
@@ -101,7 +108,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
     <motion.section
       id="rak"
       ref={containerRef}
-      aria-label="Rak Archive 01 Modular Cross-Mix PlugFit"
+      aria-label="Rak Archive 01 Katalog Kombinasi Modular PlugFit"
       animate={{
         filter: isBlurred ? 'blur(16px)' : 'blur(0px)',
         opacity: isBlurred ? 0.36 : 1,
@@ -115,21 +122,21 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
       {/* Section Heading */}
       <div className="px-5 text-center mb-6 md:mb-8">
         <p className="font-mono-spec text-[11px] font-semibold tracking-[0.16em] uppercase text-[#555555]">
-          3D GHOST MANNEQUIN · ARCHIVE 01 SIGNATURE RACK
+          3D GHOST MANNEQUIN · ARCHIVE 01 CURATED RACK
         </p>
         <h2 className="mt-1 font-display font-extrabold text-[28px] md:text-[34px] tracking-[-0.02em] text-[#111111] uppercase">
-          Modular Base Tee 300 GSM
+          Rak Kombinasi Modular
         </h2>
         <p className="mt-1.5 text-[13px] text-[#555555]">
-          Arahkan kursor atau ketuk baju di rak untuk menggeser &amp; memutar —
-          klik item aktif untuk inspeksi detail
+          Arahkan kursor atau ketuk salah satu dari 5 kombinasi baju, hood &amp;
+          sleeve di rak gantungan — klik item aktif untuk inspeksi
         </p>
       </div>
 
-      {/* Interactive 2-Garment Hanging Stage */}
+      {/* Interactive 5-Garment Hanging Stage */}
       <div
         className="relative w-full"
-        style={{ height: isCompact ? '320px' : isTablet ? '410px' : '458px' }}
+        style={{ height: isCompact ? '312px' : isTablet ? '404px' : '458px' }}
       >
         {/* Brushed Chrome Horizontal Rail + Wall Flanges */}
         <div
@@ -137,10 +144,10 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           style={{
             top: isCompact ? '22px' : '24px',
             width: isCompact
-              ? 'min(92vw, 370px)'
+              ? 'min(94vw, 410px)'
               : isTablet
-                ? 'min(84vw, 660px)'
-                : 'min(76vw, 780px)',
+                ? 'min(92vw, 760px)'
+                : 'min(88vw, 1080px)',
           }}
         >
           <div className="absolute -bottom-3 left-3 right-3 h-3 rounded-full bg-black/12 blur-[6px]" />
@@ -155,10 +162,11 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           </div>
         </div>
 
-        {/* 2 Hanging Garments Seated on Chrome Rail */}
+        {/* 5 Hanging Garments Seated on Chrome Rail */}
         <div className="absolute left-1/2 top-0 h-full" style={{ width: 0 }}>
           {items.map((item, idx) => {
             const isActive = idx === safeRackIdx;
+            const distance = Math.abs(idx - safeRackIdx);
             const xOffset = computeOffsetX(idx) + clusterBias;
             const hitWidth = isActive ? frontHitWidth : sideHitWidth;
 
@@ -197,9 +205,9 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                 initial={false}
                 animate={{
                   x: xOffset - hitWidth / 2,
-                  scale: isActive ? 1.02 : 0.96,
+                  scale: isActive ? 1.02 : Math.max(0.9, 0.96 - distance * 0.015),
                   rotate: isActive ? tiltDeg : 0,
-                  opacity: isActive ? 1 : 0.96,
+                  opacity: isActive ? 1 : 0.95,
                 }}
                 transition={{
                   x: { type: 'spring', stiffness: 260, damping: 28, mass: 0.9 },
@@ -210,7 +218,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                   top: `${hangerTopPx}px`,
                   width: `${hitWidth}px`,
                   height: `${rackHeightPx}px`,
-                  zIndex: isActive ? 30 : 20,
+                  zIndex: isActive ? 30 : 20 - distance,
                   transformOrigin: 'top center',
                   perspective: 1000,
                 }}
@@ -253,7 +261,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
           <p className="font-semibold text-[14px] text-[#111111]">
             {activeItem.title}
           </p>
-          <p className="text-[12px] text-[#666666] mt-0.5 max-w-md">
+          <p className="text-[12px] text-[#666666] mt-0.5 max-w-lg">
             {activeItem.subtitle}
           </p>
           <p className="font-mono-spec text-[13px] text-[#333333] mt-1">
@@ -262,8 +270,8 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
         </motion.div>
       </div>
 
-      {/* 2 Garment Selector Pills */}
-      <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2 z-30">
+      {/* 5 Curated Combination Selector Pills */}
+      <div className="mt-4 px-4 flex flex-wrap items-center justify-center gap-2 z-30 max-w-4xl">
         {items.map((item, idx) => {
           const active = idx === safeRackIdx;
           return (
@@ -275,14 +283,14 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                 setActiveRackIndex(idx);
               }}
               aria-pressed={active}
-              className={`min-h-[42px] px-4 rounded-full border text-[12.5px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[40px] px-3.5 rounded-full border text-[12px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#111111] text-white border-[#111111]'
                   : 'bg-white text-[#111111] border-[#111111]/25 hover:border-[#111111]'
               }`}
             >
               <span
-                className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
                 style={{ backgroundColor: item.hex }}
               />
               <span>{item.shortLabel}</span>

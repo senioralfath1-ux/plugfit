@@ -360,8 +360,8 @@ export function App() {
                 setSimPreset({
                   baseId: item.simBaseId,
                   sleeveId: item.simSleeveId,
-                  headId: 'none',
-                  headColorId: 'cream',
+                  headId: item.simHeadId,
+                  headColorId: item.simHeadColorId,
                   nonce: Date.now(),
                 });
                 const simEl = document.getElementById('simulator');
