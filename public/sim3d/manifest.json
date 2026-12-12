@@ -1,0 +1,318 @@
+{
+  "version": "1.0.0",
+  "canvas": {
+    "width": 900,
+    "height": 1125,
+    "aspectRatio": "4:5",
+    "backdropHex": "#F3F3F3",
+    "baselineBottomY": 1045
+  },
+  "coverage": {
+    "bases": [
+      "olive",
+      "hitam",
+      "cream",
+      "charcoal"
+    ],
+    "sleeves": [
+      "none",
+      "black-yakuza",
+      "cream-flame",
+      "polos-cream",
+      "polos-hitam",
+      "polos-olive",
+      "sleeve-flannel"
+    ],
+    "tops": [
+      "none",
+      "hood-cream",
+      "hood-hitam",
+      "kerah-cream",
+      "kerah-hitam",
+      "kerah-flannel"
+    ],
+    "views": [
+      "front",
+      "side",
+      "back"
+    ],
+    "combinations": 168,
+    "totalRenderedViews": 504
+  },
+  "patterns": {
+    "baseNone": "sim3d/base/{base}-none-{view}.webp",
+    "baseWithTop": "sim3d/base/{base}-neck-{view}.webp",
+    "sleeve": "sim3d/sleeve/{sleeve}-{view}.webp",
+    "top": "sim3d/top/{top}-{view}.webp"
+  },
+  "zOrderByView": {
+    "front": [
+      {
+        "slot": "sleeve",
+        "zIndex": 10,
+        "condition": "sleeve !== 'none'"
+      },
+      {
+        "slot": "base",
+        "zIndex": 20,
+        "neckVariantRule": "top === 'none' ? 'none' : 'neck'"
+      },
+      {
+        "slot": "top",
+        "zIndex": 30,
+        "condition": "top !== 'none'"
+      }
+    ],
+    "back": [
+      {
+        "slot": "sleeve",
+        "zIndex": 10,
+        "condition": "sleeve !== 'none'"
+      },
+      {
+        "slot": "base",
+        "zIndex": 20,
+        "neckVariantRule": "top === 'none' ? 'none' : 'neck'"
+      },
+      {
+        "slot": "top",
+        "zIndex": 30,
+        "condition": "top !== 'none'"
+      }
+    ],
+    "side": [
+      {
+        "slot": "base",
+        "zIndex": 10,
+        "neckVariantRule": "top === 'none' ? 'none' : 'neck'"
+      },
+      {
+        "slot": "sleeve",
+        "zIndex": 20,
+        "condition": "sleeve !== 'none'"
+      },
+      {
+        "slot": "top",
+        "zIndex": 30,
+        "condition": "top !== 'none'"
+      }
+    ]
+  },
+  "stats": {
+    "layerCount": 51,
+    "totalBytes": 882040,
+    "totalKB": 861.4
+  },
+  "files": {
+    "base": {
+      "olive-none-front": {
+        "path": "sim3d/base/olive-none-front.webp",
+        "bytes": 27836
+      },
+      "olive-none-side": {
+        "path": "sim3d/base/olive-none-side.webp",
+        "bytes": 19630
+      },
+      "olive-none-back": {
+        "path": "sim3d/base/olive-none-back.webp",
+        "bytes": 26830
+      },
+      "olive-neck-front": {
+        "path": "sim3d/base/olive-neck-front.webp",
+        "bytes": 27598
+      },
+      "olive-neck-side": {
+        "path": "sim3d/base/olive-neck-side.webp",
+        "bytes": 19560
+      },
+      "olive-neck-back": {
+        "path": "sim3d/base/olive-neck-back.webp",
+        "bytes": 26778
+      },
+      "hitam-none-front": {
+        "path": "sim3d/base/hitam-none-front.webp",
+        "bytes": 18554
+      },
+      "hitam-none-side": {
+        "path": "sim3d/base/hitam-none-side.webp",
+        "bytes": 12510
+      },
+      "hitam-none-back": {
+        "path": "sim3d/base/hitam-none-back.webp",
+        "bytes": 17954
+      },
+      "hitam-neck-front": {
+        "path": "sim3d/base/hitam-neck-front.webp",
+        "bytes": 18518
+      },
+      "hitam-neck-side": {
+        "path": "sim3d/base/hitam-neck-side.webp",
+        "bytes": 12470
+      },
+      "hitam-neck-back": {
+        "path": "sim3d/base/hitam-neck-back.webp",
+        "bytes": 17932
+      },
+      "cream-none-front": {
+        "path": "sim3d/base/cream-none-front.webp",
+        "bytes": 29470
+      },
+      "cream-none-side": {
+        "path": "sim3d/base/cream-none-side.webp",
+        "bytes": 19518
+      },
+      "cream-none-back": {
+        "path": "sim3d/base/cream-none-back.webp",
+        "bytes": 26644
+      },
+      "cream-neck-front": {
+        "path": "sim3d/base/cream-neck-front.webp",
+        "bytes": 29126
+      },
+      "cream-neck-side": {
+        "path": "sim3d/base/cream-neck-side.webp",
+        "bytes": 19382
+      },
+      "cream-neck-back": {
+        "path": "sim3d/base/cream-neck-back.webp",
+        "bytes": 26926
+      },
+      "charcoal-none-front": {
+        "path": "sim3d/base/charcoal-none-front.webp",
+        "bytes": 23610
+      },
+      "charcoal-none-side": {
+        "path": "sim3d/base/charcoal-none-side.webp",
+        "bytes": 15896
+      },
+      "charcoal-none-back": {
+        "path": "sim3d/base/charcoal-none-back.webp",
+        "bytes": 22080
+      },
+      "charcoal-neck-front": {
+        "path": "sim3d/base/charcoal-neck-front.webp",
+        "bytes": 23514
+      },
+      "charcoal-neck-side": {
+        "path": "sim3d/base/charcoal-neck-side.webp",
+        "bytes": 15694
+      },
+      "charcoal-neck-back": {
+        "path": "sim3d/base/charcoal-neck-back.webp",
+        "bytes": 21856
+      }
+    },
+    "sleeve": {
+      "black-yakuza-front": {
+        "path": "sim3d/sleeve/black-yakuza-front.webp",
+        "bytes": 19912
+      },
+      "black-yakuza-side": {
+        "path": "sim3d/sleeve/black-yakuza-side.webp",
+        "bytes": 12352
+      },
+      "black-yakuza-back": {
+        "path": "sim3d/sleeve/black-yakuza-back.webp",
+        "bytes": 19488
+      },
+      "cream-flame-front": {
+        "path": "sim3d/sleeve/cream-flame-front.webp",
+        "bytes": 28746
+      },
+      "cream-flame-side": {
+        "path": "sim3d/sleeve/cream-flame-side.webp",
+        "bytes": 16990
+      },
+      "cream-flame-back": {
+        "path": "sim3d/sleeve/cream-flame-back.webp",
+        "bytes": 21658
+      },
+      "polos-hitam-front": {
+        "path": "sim3d/sleeve/polos-hitam-front.webp",
+        "bytes": 15170
+      },
+      "polos-cream-front": {
+        "path": "sim3d/sleeve/polos-cream-front.webp",
+        "bytes": 20170
+      },
+      "polos-olive-front": {
+        "path": "sim3d/sleeve/polos-olive-front.webp",
+        "bytes": 18638
+      },
+      "polos-hitam-side": {
+        "path": "sim3d/sleeve/polos-hitam-side.webp",
+        "bytes": 7106
+      },
+      "polos-cream-side": {
+        "path": "sim3d/sleeve/polos-cream-side.webp",
+        "bytes": 8902
+      },
+      "polos-olive-side": {
+        "path": "sim3d/sleeve/polos-olive-side.webp",
+        "bytes": 8452
+      },
+      "polos-hitam-back": {
+        "path": "sim3d/sleeve/polos-hitam-back.webp",
+        "bytes": 11184
+      },
+      "polos-cream-back": {
+        "path": "sim3d/sleeve/polos-cream-back.webp",
+        "bytes": 14610
+      },
+      "polos-olive-back": {
+        "path": "sim3d/sleeve/polos-olive-back.webp",
+        "bytes": 13746
+      }
+    },
+    "top": {
+      "hood-cream-front": {
+        "path": "sim3d/top/hood-cream-front.webp",
+        "bytes": 8788
+      },
+      "hood-hitam-front": {
+        "path": "sim3d/top/hood-hitam-front.webp",
+        "bytes": 7144
+      },
+      "hood-cream-side": {
+        "path": "sim3d/top/hood-cream-side.webp",
+        "bytes": 15900
+      },
+      "hood-hitam-side": {
+        "path": "sim3d/top/hood-hitam-side.webp",
+        "bytes": 12564
+      },
+      "hood-cream-back": {
+        "path": "sim3d/top/hood-cream-back.webp",
+        "bytes": 22266
+      },
+      "hood-hitam-back": {
+        "path": "sim3d/top/hood-hitam-back.webp",
+        "bytes": 18400
+      },
+      "kerah-hitam-front": {
+        "path": "sim3d/top/kerah-hitam-front.webp",
+        "bytes": 8300
+      },
+      "kerah-cream-front": {
+        "path": "sim3d/top/kerah-cream-front.webp",
+        "bytes": 9110
+      },
+      "kerah-hitam-side": {
+        "path": "sim3d/top/kerah-hitam-side.webp",
+        "bytes": 5502
+      },
+      "kerah-cream-side": {
+        "path": "sim3d/top/kerah-cream-side.webp",
+        "bytes": 5878
+      },
+      "kerah-hitam-back": {
+        "path": "sim3d/top/kerah-hitam-back.webp",
+        "bytes": 5380
+      },
+      "kerah-cream-back": {
+        "path": "sim3d/top/kerah-cream-back.webp",
+        "bytes": 5798
+      }
+    }
+  }
+}

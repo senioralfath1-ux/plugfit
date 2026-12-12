@@ -51,14 +51,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <img
               src={slide.image}
               alt={slide.imageAlt}
-              className="w-full h-full min-h-0 object-cover object-top select-none"
+              className="w-full h-full min-h-0 object-cover object-[50%_12%] select-none"
               draggable={false}
             />
             {slide.secondaryImage && (
               <img
                 src={slide.secondaryImage}
                 alt={slide.secondaryImageAlt ?? slide.imageAlt}
-                className="hidden md:block w-full h-full min-h-0 object-cover object-top select-none"
+                className="hidden md:block w-full h-full min-h-0 object-cover object-[50%_12%] select-none"
                 draggable={false}
               />
             )}

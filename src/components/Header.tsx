@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
 
-        {/* Center: PlugFit Graffiti Wordmark */}
+        {/* Center: PlugFit Wordmark */}
         <div className="flex justify-center">
           <button
             type="button"

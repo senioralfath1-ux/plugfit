@@ -32,7 +32,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [stageWidth, setStageWidth] = useState<number>(1280);
-  // Start on middle item (#2: Black × Hood Cream) for symmetrical 2-left / 1-center / 2-right layout
+  // Start on middle item (#2: Black ×Hood Cream) for symmetrical 2-left / 1-center / 2-right layout
   const [activeRackIndex, setActiveRackIndex] = useState<number>(2);
   const [rackSide, setRackSide] = useState<'front' | 'back'>('front');
   const [tiltDeg, setTiltDeg] = useState<number>(0);
@@ -57,9 +57,10 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
   // Identical 900x1200 hook & hem geometry across all 5 outfits so hooks stay locked on chrome rail
   const rackHeightPx = isCompact ? 240 : isTablet ? 360 : 432;
   const frontHitWidth = Math.round(rackHeightPx * 0.72);
-  const sideHitWidth = Math.round(rackHeightPx * 0.42);
-  const activeClearance = isCompact ? 96 : isTablet ? 178 : 224;
-  const sideStep = isCompact ? 38 : isTablet ? 80 : 110;
+  // Slimmer hanging side-profile footprint so flanking outfits hang closely like real shirts on a rail
+  const sideHitWidth = Math.round(rackHeightPx * 0.35);
+  const activeClearance = isCompact ? 98 : isTablet ? 174 : 218;
+  const sideStep = isCompact ? 42 : isTablet ? 80 : 104;
   const hangerTopPx = isCompact ? 10 : 9;
 
   const computeOffsetX = (idx: number): number => {
@@ -119,11 +120,14 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
     >
       {/* Section Heading */}
       <div className="px-5 text-center mb-5 md:mb-7">
+        <p className="font-mono-spec text-[10px] font-semibold tracking-[0.18em] uppercase text-[#555555] mb-1.5">
+          RAK GANTUNG STUDIO · NATURAL HANGING DRAPE
+        </p>
         <h2 className="font-display font-extrabold text-[28px] md:text-[34px] tracking-[-0.02em] text-[#111111] uppercase">
           Rak Kombinasi Modular
         </h2>
         <p className="mt-1 text-[13px] text-[#555555]">
-          Arahkan kursor atau ketuk baju — klik item tengah untuk inspeksi
+          Arahkan kursor atau ketuk baju —klik item tengah untuk inspeksi
         </p>
       </div>
 
@@ -176,7 +180,7 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                 role="button"
                 tabIndex={0}
                 aria-label={`${item.title}${
-                  isActive ? ' — klik untuk inspeksi' : ' — pilih untuk tampil depan'
+                  isActive ? ' —klik untuk inspeksi' : ' —pilih untuk tampil depan'
                 }`}
                 aria-pressed={isActive}
                 onMouseEnter={() => {
@@ -213,8 +217,8 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                   width: `${hitWidth}px`,
                   height: `${rackHeightPx}px`,
                   zIndex: isActive ? 30 : 20 - distance,
-                  transformOrigin: 'top center',
-                  perspective: 1000,
+                  transformOrigin: 'center top',
+                  perspective: 1200,
                 }}
                 className="absolute cursor-pointer focus:outline-none group flex justify-center"
               >
@@ -229,14 +233,15 @@ export const ClothingRack: React.FC<ClothingRackProps> = ({
                       : ' (Tampak Samping)'
                   }`}
                   draggable={false}
-                  initial={{ opacity: 0.72, rotateY: isActive ? -16 : 14 }}
+                  initial={{ opacity: 0.78, rotateY: isActive ? -10 : 10 }}
                   animate={{ opacity: 1, rotateY: 0 }}
-                  transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   className="h-full w-auto max-w-none object-contain select-none pointer-events-none"
                   style={{
+                    transformOrigin: 'center top',
                     filter: isActive
-                      ? 'drop-shadow(10px 24px 20px rgba(0, 0, 0, 0.17))'
-                      : 'drop-shadow(7px 16px 14px rgba(0, 0, 0, 0.13))',
+                      ? 'drop-shadow(10px 18px 18px rgba(0, 0, 0, 0.14))'
+                      : 'drop-shadow(6px 12px 12px rgba(0, 0, 0, 0.10))',
                   }}
                 />
               </motion.div>

@@ -7,6 +7,14 @@ import {
   SIMULATOR_BASES,
   SIMULATOR_SIZES,
 } from '../data/modular';
+import {
+  getComboAsset,
+  getSim3dLayerAssets,
+  preloadComboViews,
+  preloadSim3dViews,
+  toComboSlugs,
+  type ComboView,
+} from '../lib/comboAssets';
 import { formatPrice, type Currency, type GarmentSize } from '../data/products';
 
 export interface SimulatorPreset {
@@ -44,6 +52,9 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
   const [headId, setHeadId] = useState<'none' | 'hoodie' | 'kerah'>('none');
   const [headColorId, setHeadColorId] = useState<string>('cream');
   const [size, setSize] = useState<GarmentSize>('M');
+  const [view, setView] = useState<ComboView>('front');
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const [loadedUrls, setLoadedUrls] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!presetTrigger) return;
@@ -52,6 +63,14 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
     setHeadId(presetTrigger.headId);
     setHeadColorId(presetTrigger.headColorId);
   }, [presetTrigger]);
+
+  const markUrlFailed = (url: string) => {
+    setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
+
+  const markUrlLoaded = (url: string) => {
+    setLoadedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
 
   const activeBase =
     SIMULATOR_BASES.find((b) => b.id === baseId) ?? SIMULATOR_BASES[0];
@@ -65,10 +84,67 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
     activeHead.colors[0] ??
     null;
 
+  const comboSlugs = toComboSlugs(
+    activeBase.id,
+    activeSleeve.id,
+    activeHead.id,
+    activeHeadColor?.id ?? headColorId
+  );
+  const comboAsset = getComboAsset(
+    comboSlugs.base,
+    comboSlugs.sleeve,
+    comboSlugs.top,
+    view
+  );
+  const frontComboAsset = getComboAsset(
+    comboSlugs.base,
+    comboSlugs.sleeve,
+    comboSlugs.top,
+    'front'
+  );
+
+  // Tier 1: Pre-rendered flattened combo WebP (900x1125)
+  const usePreRendered =
+    comboAsset.isPreRendered && !failedUrls[comboAsset.url];
+
+  // Tier 2: Live 3-angle sim3d WebP layer compositor (900x1125)
+  const sim3dLayers = getSim3dLayerAssets(
+    comboSlugs.base,
+    comboSlugs.sleeve,
+    comboSlugs.top,
+    view
+  );
+  const useSim3d =
+    !usePreRendered &&
+    sim3dLayers.length > 0 &&
+    sim3dLayers.every((layer) => !failedUrls[layer.url]);
+
+  const allSim3dLoaded =
+    useSim3d && sim3dLayers.every((layer) => Boolean(loadedUrls[layer.url]));
+
+  useEffect(() => {
+    preloadComboViews(comboSlugs.base, comboSlugs.sleeve, comboSlugs.top);
+  }, [comboSlugs.base, comboSlugs.sleeve, comboSlugs.top]);
+
+  useEffect(() => {
+    if (allSim3dLoaded) {
+      preloadSim3dViews(comboSlugs.base, comboSlugs.sleeve, comboSlugs.top);
+    }
+  }, [allSim3dLoaded, comboSlugs.base, comboSlugs.sleeve, comboSlugs.top]);
+
+  const activeHeadPriceIDR =
+    activeHead.id === 'none'
+      ? 0
+      : (activeHeadColor?.priceIDR ?? activeHead.priceIDR);
+  const activeHeadPriceUSD =
+    activeHead.id === 'none'
+      ? 0
+      : (activeHeadColor?.priceUSD ?? activeHead.priceUSD);
+
   const totalIDR =
-    activeBase.priceIDR + activeSleeve.priceIDR + activeHead.priceIDR;
+    activeBase.priceIDR + activeSleeve.priceIDR + activeHeadPriceIDR;
   const totalUSD =
-    activeBase.priceUSD + activeSleeve.priceUSD + activeHead.priceUSD;
+    activeBase.priceUSD + activeSleeve.priceUSD + activeHeadPriceUSD;
 
   const summaryName = [
     activeBase.name,
@@ -130,9 +206,25 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
       size,
       priceIDR: totalIDR,
       priceUSD: totalUSD,
-      image: activeBase.image,
+      image:
+        frontComboAsset.isPreRendered && !failedUrls[frontComboAsset.url]
+          ? frontComboAsset.url
+          : activeBase.image,
     });
   };
+
+  const VIEW_OPTIONS: { id: ComboView; label: string }[] = [
+    { id: 'front', label: 'Depan' },
+    { id: 'side', label: 'Samping' },
+    { id: 'back', label: 'Belakang' },
+  ];
+
+  const isLegacySleeveMissing =
+    Boolean(activeSleeve.overlayImage) &&
+    Boolean(failedUrls[activeSleeve.overlayImage!]);
+  const isLegacyFrontHeadMissing =
+    Boolean(activeHeadColor?.frontLayer) &&
+    Boolean(failedUrls[activeHeadColor!.frontLayer!]);
 
   return (
     <section
@@ -141,81 +233,187 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
       className="w-full bg-[#F2F2F0] py-16 md:py-20 px-5"
     >
       <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-start">
-        {/* LEFT: Live Layered High-Quality PNG Studio Canvas */}
+        {/* LEFT: Volumetric 3D Ghost Mannequin Stage (Tier 1 combos -> Tier 2 sim3d -> Tier 3 2D PNG) */}
         <div className="bg-white border border-[#111111]/10 p-4 sm:p-6 relative shadow-xs">
-          <div className="relative w-full aspect-[3/4] bg-[#EDEDEB] flex items-center justify-center overflow-hidden">
-            {/* Layer 1 (z-10): Hoodie Back Volume behind Tee collar */}
-            <AnimatePresence>
-              {activeHeadColor?.backLayer && (
-                <motion.img
-                  key={`back-${activeHead.id}-${activeHeadColor.id}`}
-                  src={activeHeadColor.backLayer}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="absolute inset-0 w-full h-full object-contain z-10 pointer-events-none select-none"
-                  style={{
-                    filter: 'drop-shadow(8px 16px 18px rgba(0, 0, 0, 0.14))',
-                  }}
-                />
-              )}
-            </AnimatePresence>
+          <div className="mb-3 flex items-center justify-between text-[10px] font-mono-spec tracking-[0.16em] uppercase text-[#555555]">
+            <span>PANGGUNG 3D GHOST MANNEQUIN</span>
+            <span>STUDIO 4:5</span>
+          </div>
 
-            {/* Layer 2 (z-20): Detachable Sleeves plugged under short sleeves */}
-            <AnimatePresence>
-              {activeSleeve.overlayImage && (
-                <motion.img
-                  key={`sleeve-${activeSleeve.id}`}
-                  src={activeSleeve.overlayImage}
-                  alt={activeSleeve.name}
-                  draggable={false}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="absolute inset-0 w-full h-full object-contain z-20 pointer-events-none select-none"
-                  style={{
-                    filter: 'drop-shadow(8px 18px 18px rgba(0, 0, 0, 0.14))',
-                  }}
-                />
-              )}
-            </AnimatePresence>
-
-            {/* Layer 3 (z-30): Base Tee */}
-            <motion.img
-              key={`base-${activeBase.id}`}
-              src={activeBase.image}
-              alt={activeBase.name}
-              draggable={false}
-              initial={{ opacity: 0.7 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.22 }}
-              className="absolute inset-0 w-full h-full object-contain z-30 pointer-events-none select-none"
-              style={{
-                filter: 'drop-shadow(10px 22px 20px rgba(0, 0, 0, 0.16))',
-              }}
+          <div className="relative w-full aspect-[4/5] bg-[radial-gradient(ellipse_at_50%_42%,#FAFAF8_0%,#F3F3F1_62%,#E6E6E2_100%)] flex items-center justify-center overflow-hidden">
+            {/* Grounded 3D studio floor contact shadow distinguishing sculptural mannequin volume from hanging rack */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[6%] left-1/2 -translate-x-1/2 w-[48%] h-5 rounded-full bg-black/14 blur-[11px] z-0"
             />
 
-            {/* Layer 4 (z-40): Front Collar or Hoodie Drawstring Collar Lip */}
-            <AnimatePresence>
-              {activeHeadColor?.frontLayer && (
+            {usePreRendered ? (
+              <motion.img
+                key={comboAsset.url}
+                src={comboAsset.url}
+                alt={`${summaryName} — Tampak ${view === 'side' ? 'Samping' : view === 'back' ? 'Belakang' : 'Depan'}`}
+                draggable={false}
+                initial={{ opacity: 0.55 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                onError={() => markUrlFailed(comboAsset.url)}
+                className="relative z-10 w-full h-full object-contain select-none pointer-events-none"
+                style={{
+                  filter: 'drop-shadow(0 18px 22px rgba(0, 0, 0, 0.14))',
+                }}
+              />
+            ) : useSim3d ? (
+              <div
+                aria-label={`${summaryName} — Tampak ${view === 'side' ? 'Samping' : view === 'back' ? 'Belakang' : 'Depan'}`}
+                className="relative z-10 w-full h-full"
+                style={{
+                  filter: 'drop-shadow(0 18px 22px rgba(0, 0, 0, 0.14))',
+                }}
+              >
+                {sim3dLayers.map((layer) => (
+                  <motion.img
+                    key={layer.url}
+                    src={layer.url}
+                    alt={layer.slot === 'base' ? summaryName : ''}
+                    aria-hidden={layer.slot !== 'base'}
+                    draggable={false}
+                    initial={{ opacity: 0.65 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.18 }}
+                    onLoad={() => markUrlLoaded(layer.url)}
+                    onError={() => markUrlFailed(layer.url)}
+                    style={{ zIndex: layer.zIndex }}
+                    className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                {(view !== 'front' ||
+                  isLegacySleeveMissing ||
+                  isLegacyFrontHeadMissing) && (
+                  <div className="absolute top-3 left-3 z-50 px-2.5 py-1 bg-white/92 backdrop-blur-xs border border-[#111111]/15 text-[10.5px] font-mono-spec text-[#333333]">
+                    {view !== 'front'
+                      ? `Tampilan ${view === 'side' ? 'Samping' : 'Belakang'} sedang disiapkan — menampilkan Depan`
+                      : 'Layer modul baru sedang disiapkan — menampilkan Base'}
+                  </div>
+                )}
+
+                {/* Layer 1 (z-10): Hoodie Back Volume behind Tee collar */}
+                <AnimatePresence>
+                  {activeHeadColor?.backLayer &&
+                    !failedUrls[activeHeadColor.backLayer] && (
+                      <motion.img
+                        key={`back-${activeHead.id}-${activeHeadColor.id}`}
+                        src={activeHeadColor.backLayer}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        onError={() => markUrlFailed(activeHeadColor.backLayer!)}
+                        className="absolute inset-0 w-full h-full object-contain z-10 pointer-events-none select-none"
+                        style={{
+                          filter: 'drop-shadow(8px 16px 18px rgba(0, 0, 0, 0.14))',
+                        }}
+                      />
+                    )}
+                </AnimatePresence>
+
+                {/* Layer 2 (z-20): Detachable Sleeves plugged under short sleeves */}
+                <AnimatePresence>
+                  {activeSleeve.overlayImage &&
+                    !failedUrls[activeSleeve.overlayImage] && (
+                      <motion.img
+                        key={`sleeve-${activeSleeve.id}`}
+                        src={activeSleeve.overlayImage}
+                        alt={activeSleeve.name}
+                        draggable={false}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        onError={() =>
+                          markUrlFailed(activeSleeve.overlayImage!)
+                        }
+                        className="absolute inset-0 w-full h-full object-contain z-20 pointer-events-none select-none"
+                        style={{
+                          filter: 'drop-shadow(8px 18px 18px rgba(0, 0, 0, 0.14))',
+                        }}
+                      />
+                    )}
+                </AnimatePresence>
+
+                {/* Layer 3 (z-30): Base Tee */}
                 <motion.img
-                  key={`front-${activeHead.id}-${activeHeadColor.id}`}
-                  src={activeHeadColor.frontLayer}
-                  alt={`${activeHead.name} ${activeHeadColor.name}`}
+                  key={`base-${activeBase.id}`}
+                  src={activeBase.image}
+                  alt={activeBase.name}
                   draggable={false}
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="absolute inset-0 w-full h-full object-contain z-40 pointer-events-none select-none"
+                  initial={{ opacity: 0.7 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.22 }}
+                  className="absolute inset-0 w-full h-full object-contain z-30 pointer-events-none select-none"
+                  style={{
+                    filter: 'drop-shadow(0 20px 24px rgba(0, 0, 0, 0.17))',
+                  }}
                 />
+
+                {/* Layer 4 (z-40): Front Collar or Hoodie Drawstring Collar Lip */}
+                <AnimatePresence>
+                  {activeHeadColor?.frontLayer &&
+                    !failedUrls[activeHeadColor.frontLayer] && (
+                      <motion.img
+                        key={`front-${activeHead.id}-${activeHeadColor.id}`}
+                        src={activeHeadColor.frontLayer}
+                        alt={`${activeHead.name} ${activeHeadColor.name}`}
+                        draggable={false}
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        onError={() =>
+                          markUrlFailed(activeHeadColor.frontLayer!)
+                        }
+                        className="absolute inset-0 w-full h-full object-contain z-40 pointer-events-none select-none"
+                      />
+                    )}
+                </AnimatePresence>
+              </>
+            )}
+
+            {/* Minimalist 3-Angle View Switcher */}
+            <div
+              role="group"
+              aria-label="Pilih sudut pandang garmen"
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/92 backdrop-blur-sm border border-[#111111]/15 p-1 shadow-xs"
+            >
+              {VIEW_OPTIONS.map((opt) => {
+                const active = opt.id === view;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setView(opt.id)}
+                    aria-pressed={active}
+                    className={`min-h-[28px] px-3 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#111111] text-white'
+                        : 'text-[#333333] hover:text-[#111111] hover:bg-black/5'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              {(usePreRendered || useSim3d) && (
+                <span className="hidden sm:inline-block pr-2 pl-1 text-[9.5px] font-mono-spec font-semibold tracking-[0.08em] text-[#4E9F00] uppercase whitespace-nowrap shrink-0">
+                  3-SUDUT HD
+                </span>
               )}
-            </AnimatePresence>
+            </div>
           </div>
 
           <div className="mt-3 pt-3 border-t border-[#111111]/10 flex items-center justify-between text-[11px] font-mono-spec text-[#555555]">
@@ -435,7 +633,7 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
                   {`${activeHead.name} ${activeHeadColor.name}`}
                 </span>
                 <span className="font-mono-spec font-medium">
-                  {formatPrice(activeHead.priceIDR, activeHead.priceUSD, currency)}
+                  {formatPrice(activeHeadPriceIDR, activeHeadPriceUSD, currency)}
                 </span>
               </div>
             )}

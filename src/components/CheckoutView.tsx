@@ -131,9 +131,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           <button
             type="button"
             onClick={onBackToWardrobe}
-            className="hover:text-[#6BE600] transition-colors cursor-pointer"
+            className="normal-case text-white hover:opacity-70 transition-opacity cursor-pointer"
           >
-            PLUGFIT
+            PlugFit
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           aria-label="Back to PlugFit Wardrobe"
           className="cursor-pointer hover:scale-105 transition-transform"
         >
-          <PlugFitLogo size="sm" />
+          <PlugFitLogo size="sm" tone="light" />
         </button>
 
         {/* Right Utility Icons: Currency Switcher, Search, Bag */}
@@ -304,7 +304,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <motion.img
                 key={`${product.id}-${side}-${activeColorway.id}-${wipeCounter}`}
                 src={currentSrc}
-                alt={`${product.name} — ${activeColorway.name}`}
+                alt={`${product.name} —${activeColorway.name}`}
                 draggable={false}
                 initial={
                   underlaySrc

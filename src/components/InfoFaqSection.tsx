@@ -68,7 +68,7 @@ export const InfoFaqSection: React.FC<InfoFaqSectionProps> = ({
 
       <footer className="bg-[#111111] text-white py-14 px-5 text-center flex flex-col items-center gap-3">
         <div className="font-display font-black text-[40px] sm:text-[46px] tracking-[-0.04em] leading-none">
-          PLUGFIT
+          PlugFit
         </div>
         <p className="text-[13px] text-white/70">
           Plug in, never out. · Jakarta · Archive 01

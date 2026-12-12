@@ -15,6 +15,7 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
   currency,
 }) => {
   const [activeTab, setActiveTab] = useState<CatalogCategory>('Semua');
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const items = PRODUCT_LINE_CATALOG.filter(
     (item) => activeTab === 'Semua' || item.category === activeTab
@@ -29,6 +30,9 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
       {/* Header & Filter Pills */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <p className="font-mono-spec text-[10px] font-semibold tracking-[0.18em] uppercase text-[#555555] mb-1.5">
+            ETALASE KOMPONEN · 3D GHOST MANNEQUIN
+          </p>
           <h2 className="font-display font-extrabold text-[32px] md:text-[36px] tracking-[-0.02em] text-[#111111]">
             Lini Produk
           </h2>
@@ -59,36 +63,63 @@ export const ProductLineSection: React.FC<ProductLineSectionProps> = ({
         </div>
       </div>
 
-      {/* Product Grid — Clean editorial cards WITHOUT "Coba di simulator" button */}
+      {/* Product Grid — Volumetric 3D Ghost Mannequin cards WITHOUT "Coba di simulator" button */}
       <div className="mt-7 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-        {items.map((item) => (
-          <article key={item.id} className="group flex flex-col gap-2.5">
-            <div className="bg-[#F2F2F0] aspect-[3/4] overflow-hidden flex items-center justify-center p-3">
-              <img
-                src={item.image}
-                alt={item.name}
-                draggable={false}
-                className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 select-none"
-                style={{
-                  filter: 'drop-shadow(6px 14px 14px rgba(0, 0, 0, 0.12))',
-                }}
-              />
-            </div>
+        {items.map((item) => {
+          const isFailed = Boolean(failedImages[item.image]);
+          return (
+            <article key={item.id} className="group flex flex-col gap-2.5">
+              <div className="relative bg-[radial-gradient(circle_at_50%_40%,#FBFBF9_0%,#F1F1EE_64%,#E6E6E1_100%)] border border-[#111111]/6 aspect-[3/4] overflow-hidden flex items-center justify-center p-3">
+                {/* Volumetric 3D studio floor contact shadow */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 w-[56%] h-3.5 rounded-full bg-black/14 blur-[7px] transition-transform duration-500 group-hover:scale-105"
+                />
 
-            <div className="text-[11px] font-mono-spec tracking-[0.14em] uppercase text-[#555555]">
-              {item.category}
-            </div>
+                {isFailed ? (
+                  <div className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-2.5 border border-dashed border-[#111111]/20 bg-white/40 px-4 text-center">
+                    <span
+                      className="w-8 h-8 rounded-full border border-black/25 shadow-xs"
+                      style={{ backgroundColor: item.hex ?? '#2F3136' }}
+                    />
+                    <span className="font-mono-spec text-[10px] tracking-[0.14em] uppercase text-[#444444]">
+                      Visual Studio Segera Hadir
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    draggable={false}
+                    onError={() =>
+                      setFailedImages((prev) => ({
+                        ...prev,
+                        [item.image]: true,
+                      }))
+                    }
+                    className="relative z-10 w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 select-none"
+                    style={{
+                      filter: 'drop-shadow(0 16px 20px rgba(0, 0, 0, 0.16))',
+                    }}
+                  />
+                )}
+              </div>
 
-            <div className="flex items-start justify-between gap-3 text-[14px]">
-              <h3 className="font-semibold text-[#111111] leading-snug">
-                {item.name}
-              </h3>
-              <span className="font-mono-spec font-semibold text-[#111111] shrink-0">
-                {formatPrice(item.priceIDR, item.priceUSD, currency)}
-              </span>
-            </div>
-          </article>
-        ))}
+              <div className="text-[11px] font-mono-spec tracking-[0.14em] uppercase text-[#555555]">
+                {item.category}
+              </div>
+
+              <div className="flex items-start justify-between gap-3 text-[14px]">
+                <h3 className="font-semibold text-[#111111] leading-snug">
+                  {item.name}
+                </h3>
+                <span className="font-mono-spec font-semibold text-[#111111] shrink-0">
+                  {formatPrice(item.priceIDR, item.priceUSD, currency)}
+                </span>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

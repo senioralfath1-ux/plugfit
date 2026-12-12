@@ -53,6 +53,8 @@ export interface ModularHeadColor {
   backLayer: string | null;
   frontLayer: string | null;
   cardImage: string;
+  priceIDR?: number;
+  priceUSD?: number;
 }
 
 export interface ModularHeadOption {
@@ -89,9 +91,11 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'PLUG IN.',
     subtitle: 'Modular Base Olive + Half-Sleeve Black Yakuza',
     image: heroImg('hero-1.jpg'),
-    imageAlt: 'Model memakai PlugFit Modular Base Tee dengan kerah dan sleeve lepas-pasang',
+    imageAlt:
+      'Model studio memakai PlugFit Modular Base Olive dengan Half-Sleeve Black Yakuza lepas-pasang',
     secondaryImage: heroImg('hero-2.jpg'),
-    secondaryImageAlt: 'Model memakai PlugFit layered streetwear tee dengan modul sleeve cream',
+    secondaryImageAlt:
+      'Model studio memakai PlugFit Modular Base Olive dengan Sleeve Cream Flame dan Hood Cream',
     bgTone: '#E8E8E5',
     priceIDR: 660000,
     priceUSD: 43,
@@ -108,9 +112,11 @@ export const HERO_SLIDES: HeroSlide[] = [
     title: 'LAYERED.',
     subtitle: 'Modular Base Olive + Sleeve Flame + Hood Cream',
     image: heroImg('hero-2.jpg'),
-    imageAlt: 'Model memakai PlugFit layered streetwear tee dengan modul sleeve cream',
+    imageAlt:
+      'Model studio memakai PlugFit Modular Base Olive dengan Sleeve Cream Flame dan Hood Cream',
     secondaryImage: heroImg('hero-3.jpg'),
-    secondaryImageAlt: 'Model studio memakai koleksi PlugFit layered graphic streetwear',
+    secondaryImageAlt:
+      'Model studio memakai PlugFit Modular Base Hitam dengan Sleeve Flannel Plaid dan Kerah Flannel',
     bgTone: '#DEDEDB',
     priceIDR: 825000,
     priceUSD: 54,
@@ -125,19 +131,21 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-archive-01',
     number: '03',
     title: 'ARCHIVE 01',
-    subtitle: 'Modular Base Hitam + Polos Cream + Kerah Cream',
+    subtitle: 'Modular Base Hitam + Sleeve Flannel + Kerah Flannel',
     image: heroImg('hero-3.jpg'),
-    imageAlt: 'Model studio memakai koleksi PlugFit Archive 01 layered streetwear',
+    imageAlt:
+      'Model studio memakai PlugFit Modular Base Hitam Archive 01 dengan Sleeve Flannel Plaid dan Kerah Flannel',
     secondaryImage: heroImg('hero-1.jpg'),
-    secondaryImageAlt: 'Model memakai PlugFit Modular Base Tee dengan kerah dan sleeve lepas-pasang',
+    secondaryImageAlt:
+      'Model studio memakai PlugFit Modular Base Olive dengan Half-Sleeve Black Yakuza lepas-pasang',
     bgTone: '#EAEAE7',
-    priceIDR: 755000,
-    priceUSD: 49,
+    priceIDR: 795000,
+    priceUSD: 52,
     preset: {
       baseId: 'base-black',
-      sleeveId: 'plain-cream',
+      sleeveId: 'flannel',
       headId: 'kerah',
-      headColorId: 'cream',
+      headColorId: 'flannel',
     },
   },
 ];
@@ -242,6 +250,16 @@ export const MODULAR_SLEEVES: ModularSleeve[] = [
     cardImage: modImg('sleeve-plain-olive-card.png'),
     hex: '#4A5240',
   },
+  {
+    id: 'flannel',
+    name: 'Sleeve Flannel Plaid',
+    shortLabel: 'Flannel',
+    priceIDR: 185000,
+    priceUSD: 12,
+    overlayImage: modImg('sleeve-flannel.png'),
+    cardImage: modImg('sleeve-flannel-card.png'),
+    hex: '#2F3136',
+  },
 ];
 
 export const MODULAR_HEADS: ModularHeadOption[] = [
@@ -297,6 +315,16 @@ export const MODULAR_HEADS: ModularHeadOption[] = [
         backLayer: null,
         frontLayer: modImg('collar-black.png'),
         cardImage: modImg('collar-black-card.png'),
+      },
+      {
+        id: 'flannel',
+        name: 'Flannel',
+        hex: '#2F3136',
+        backLayer: null,
+        frontLayer: modImg('collar-flannel.png'),
+        cardImage: modImg('collar-flannel-card.png'),
+        priceIDR: 145000,
+        priceUSD: 10,
       },
     ],
   },
@@ -362,6 +390,16 @@ export const PRODUCT_LINE_CATALOG: CatalogProductItem[] = [
     priceUSD: 9,
     image: modImg('collar-black-card.png'),
     hex: '#18191C',
+  },
+  {
+    id: 'cat-kerah-flannel',
+    category: 'Top / Head',
+    name: 'Kerah Attach Flannel',
+    subtitle: 'Brushed Flannel Plaid Collar · Slot Leher Bersama',
+    priceIDR: 145000,
+    priceUSD: 10,
+    image: modImg('collar-flannel-card.png'),
+    hex: '#2F3136',
   },
 ];
 
