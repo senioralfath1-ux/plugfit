@@ -1,9 +1,10 @@
 import type { GarmentSize } from './products';
 
 const baseUrl = import.meta.env.BASE_URL;
-const heroImg = (file: string) => `${baseUrl}hero/${file}`;
-const garmentImg = (file: string) => `${baseUrl}garments/${file}`;
-const modImg = (file: string) => `${baseUrl}modular/${file}`;
+const ASSET_VER = '20261212-3';
+const heroImg = (file: string) => `${baseUrl}hero/${file}?v=${ASSET_VER}`;
+const garmentImg = (file: string) => `${baseUrl}garments/${file}?v=${ASSET_VER}`;
+const modImg = (file: string) => `${baseUrl}modular/${file}?v=${ASSET_VER}`;
 
 export interface HeroSlide {
   id: string;
@@ -89,41 +90,41 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-plug-in',
     number: '01',
     title: 'PLUG IN.',
-    subtitle: 'Modular Base Olive + Half-Sleeve Black Yakuza',
-    image: heroImg('hero-1.jpg'),
+    subtitle: 'Modular Base Hitam + Sleeve Flannel + Kerah Flannel',
+    image: heroImg('hero-flannel-hitam-front.jpg'),
     imageAlt:
-      'Model studio memakai PlugFit Modular Base Olive dengan Half-Sleeve Black Yakuza lepas-pasang',
-    secondaryImage: heroImg('hero-2.jpg'),
+      'Model studio faceless memakai PlugFit Modular Base Hitam dengan Sleeve Flannel Plaid dan Kerah Flannel tampak depan',
+    secondaryImage: heroImg('hero-flannel-hitam-back34.jpg'),
     secondaryImageAlt:
-      'Model studio memakai PlugFit Modular Base Olive dengan Sleeve Cream Flame dan Hood Cream',
-    bgTone: '#E8E8E5',
-    priceIDR: 660000,
-    priceUSD: 43,
+      'Model studio faceless memakai PlugFit Modular Base Hitam dengan Sleeve Flannel Plaid dan Kerah Flannel tampak belakang 3/4',
+    bgTone: '#F2F2F0',
+    priceIDR: 795000,
+    priceUSD: 52,
     preset: {
-      baseId: 'base-olive',
-      sleeveId: 'yakuza',
-      headId: 'none',
-      headColorId: 'cream',
+      baseId: 'base-black',
+      sleeveId: 'flannel',
+      headId: 'kerah',
+      headColorId: 'flannel',
     },
   },
   {
     id: 'slide-layered',
     number: '02',
     title: 'LAYERED.',
-    subtitle: 'Modular Base Olive + Sleeve Flame + Hood Cream',
-    image: heroImg('hero-2.jpg'),
+    subtitle: 'Modular Base Olive + Half-Sleeve Cream Flame',
+    image: heroImg('hero-olive-flame-faceless.jpg'),
     imageAlt:
-      'Model studio memakai PlugFit Modular Base Olive dengan Sleeve Cream Flame dan Hood Cream',
-    secondaryImage: heroImg('hero-3.jpg'),
+      'Model studio faceless memakai PlugFit Modular Base Olive dengan port kancing leher dan Half-Sleeve Cream Flame',
+    secondaryImage: heroImg('hero-flannel-cream-side.jpg'),
     secondaryImageAlt:
-      'Model studio memakai PlugFit Modular Base Hitam dengan Sleeve Flannel Plaid dan Kerah Flannel',
-    bgTone: '#DEDEDB',
-    priceIDR: 825000,
-    priceUSD: 54,
+      'Model studio faceless memakai PlugFit Modular Base Cream dengan Sleeve Flannel Plaid dan Kerah Flannel',
+    bgTone: '#F0F0EE',
+    priceIDR: 650000,
+    priceUSD: 42,
     preset: {
       baseId: 'base-olive',
       sleeveId: 'flame',
-      headId: 'hoodie',
+      headId: 'none',
       headColorId: 'cream',
     },
   },
@@ -131,18 +132,18 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-archive-01',
     number: '03',
     title: 'ARCHIVE 01',
-    subtitle: 'Modular Base Hitam + Sleeve Flannel + Kerah Flannel',
-    image: heroImg('hero-3.jpg'),
+    subtitle: 'Modular Base Cream + Sleeve Flannel + Kerah Flannel',
+    image: heroImg('hero-flannel-cream-side.jpg'),
     imageAlt:
-      'Model studio memakai PlugFit Modular Base Hitam Archive 01 dengan Sleeve Flannel Plaid dan Kerah Flannel',
-    secondaryImage: heroImg('hero-1.jpg'),
+      'Model studio faceless memakai PlugFit Modular Base Cream Archive 01 dengan Sleeve Flannel Plaid dan Kerah Flannel',
+    secondaryImage: heroImg('hero-flannel-hitam-front.jpg'),
     secondaryImageAlt:
-      'Model studio memakai PlugFit Modular Base Olive dengan Half-Sleeve Black Yakuza lepas-pasang',
-    bgTone: '#EAEAE7',
+      'Model studio faceless memakai PlugFit Modular Base Hitam dengan Sleeve Flannel Plaid dan Kerah Flannel',
+    bgTone: '#F2F2F0',
     priceIDR: 795000,
     priceUSD: 52,
     preset: {
-      baseId: 'base-black',
+      baseId: 'base-cream',
       sleeveId: 'flannel',
       headId: 'kerah',
       headColorId: 'flannel',
