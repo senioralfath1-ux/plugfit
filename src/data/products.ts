@@ -56,7 +56,7 @@ export interface OrderRecord {
   status: 'CONFIRMED' | 'PACKING STUDIO';
 }
 
-const ASSET_VER = '20261212-3';
+const ASSET_VER = '20261212-4';
 const asset = (file: string): string =>
   `${import.meta.env.BASE_URL}garments/${file}?v=${ASSET_VER}`;
 

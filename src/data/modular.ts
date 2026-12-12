@@ -1,7 +1,7 @@
 import type { GarmentSize } from './products';
 
 const baseUrl = import.meta.env.BASE_URL;
-const ASSET_VER = '20261212-3';
+const ASSET_VER = '20261212-4';
 const heroImg = (file: string) => `${baseUrl}hero/${file}?v=${ASSET_VER}`;
 const garmentImg = (file: string) => `${baseUrl}garments/${file}?v=${ASSET_VER}`;
 const modImg = (file: string) => `${baseUrl}modular/${file}?v=${ASSET_VER}`;

@@ -282,7 +282,10 @@ export const ModularSimulator: React.FC<ModularSimulatorProps> = ({
                     transition={{ duration: 0.18 }}
                     onLoad={() => markUrlLoaded(layer.url)}
                     onError={() => markUrlFailed(layer.url)}
-                    style={{ zIndex: layer.zIndex }}
+                    style={{
+                      zIndex: layer.zIndex,
+                      filter: layer.seamFilter,
+                    }}
                     className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
                   />
                 ))}

@@ -29,7 +29,10 @@ export interface Sim3dLayerItem {
   slot: 'base' | 'sleeve' | 'top';
   url: string;
   zIndex: number;
+  seamFilter?: string;
 }
+
+const SIM3D_ASSET_VER = '20261212-4';
 
 const BASE_SLUG_MAP: Record<string, ComboBaseSlug> = {
   'base-olive': 'olive',
@@ -93,7 +96,7 @@ export function getComboAsset(
   view: ComboView = 'front'
 ): ComboAssetInfo {
   const comboKey = makeComboKey(base, sleeve, top);
-  const url = `${import.meta.env.BASE_URL}combos/${comboKey}/${view}.webp`;
+  const url = `${import.meta.env.BASE_URL}combos/${comboKey}/${view}.webp?v=${SIM3D_ASSET_VER}`;
   return {
     comboKey,
     view,
@@ -116,21 +119,55 @@ export function getSim3dLayerAssets(
 ): Sim3dLayerItem[] {
   const sim3dRoot = `${import.meta.env.BASE_URL}sim3d`;
   const neckVariant = top === 'none' ? 'none' : 'neck';
-  const baseUrl = `${sim3dRoot}/base/${base}-${neckVariant}-${view}.webp`;
+  const baseUrl = `${sim3dRoot}/base/${base}-${neckVariant}-${view}.webp?v=${SIM3D_ASSET_VER}`;
   const sleeveUrl =
-    sleeve !== 'none' ? `${sim3dRoot}/sleeve/${sleeve}-${view}.webp` : null;
-  const topUrl = top !== 'none' ? `${sim3dRoot}/top/${top}-${view}.webp` : null;
+    sleeve !== 'none'
+      ? `${sim3dRoot}/sleeve/${sleeve}-${view}.webp?v=${SIM3D_ASSET_VER}`
+      : null;
+  const topUrl =
+    top !== 'none'
+      ? `${sim3dRoot}/top/${top}-${view}.webp?v=${SIM3D_ASSET_VER}`
+      : null;
 
   const layers: Sim3dLayerItem[] = [];
+  const topSeamShadow = 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16))';
+  const baseHemShadow =
+    sleeveUrl ? 'drop-shadow(0 3px 3px rgba(0, 0, 0, 0.10))' : undefined;
 
   if (view === 'side') {
     layers.push({ slot: 'base', url: baseUrl, zIndex: 10 });
-    if (sleeveUrl) layers.push({ slot: 'sleeve', url: sleeveUrl, zIndex: 20 });
-    if (topUrl) layers.push({ slot: 'top', url: topUrl, zIndex: 30 });
+    if (sleeveUrl) {
+      layers.push({
+        slot: 'sleeve',
+        url: sleeveUrl,
+        zIndex: 20,
+        seamFilter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08))',
+      });
+    }
+    if (topUrl) {
+      layers.push({
+        slot: 'top',
+        url: topUrl,
+        zIndex: 30,
+        seamFilter: topSeamShadow,
+      });
+    }
   } else {
     if (sleeveUrl) layers.push({ slot: 'sleeve', url: sleeveUrl, zIndex: 10 });
-    layers.push({ slot: 'base', url: baseUrl, zIndex: 20 });
-    if (topUrl) layers.push({ slot: 'top', url: topUrl, zIndex: 30 });
+    layers.push({
+      slot: 'base',
+      url: baseUrl,
+      zIndex: 20,
+      seamFilter: baseHemShadow,
+    });
+    if (topUrl) {
+      layers.push({
+        slot: 'top',
+        url: topUrl,
+        zIndex: 30,
+        seamFilter: topSeamShadow,
+      });
+    }
   }
 
   return layers;
